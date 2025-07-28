@@ -137,6 +137,7 @@ MODERATORS_CHANNEL_NAME = "moderators"  # Channel for bot notifications
 | `MODERATOR_ROLE_NAME` | Name of the moderator role. Necessary for mods to use bot commands | `"Moderator"` |
 | `PROTECTED_CHANNELS` | List of channels you wish to force to read-only when Discord requires them not to be | `["announcements", "rules"]` |
 | `MODERATORS_CHANNEL_NAME` | Name of the moderators chat channel for bot notifications | `"moderators"` |
+| `VOICE_CHAPERONE_ENABLED` | Default state of the voice chaperone functionality | `False` |
 | `ADULT_ROLE_NAMES` | Name of the role assigned to verified adults (used for voice chaperone) | `['Dads', 'GrownUps']` |
 | `CHILD_ROLE_NAMES` | Name of the role assigned to children (used for voice chaperone) | `['Kids', 'Bambinos', 'Girls']` |
 | `HOST_IP` | IP address of the interface to use for the `/message_dump` HTTP server | `"172.116.0.73"` |
