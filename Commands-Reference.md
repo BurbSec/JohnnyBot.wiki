@@ -89,6 +89,18 @@ Manage recurring reminders sent to specific channels at regular intervals.
 
 Commands for managing server members and enforcing rules.
 
+### `/voice_chaperone`
+
+**Description:** Change the state of voice chaperone enforcement.
+
+**Parameters:**
+- `Boolean` *(required)* - `True` = on, `False` = off
+
+**Example:**
+```
+/voice_chaperone:True
+```
+
 ### `/kick`
 
 **Description:** Kicks up to 64 members from the server.
