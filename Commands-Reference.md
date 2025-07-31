@@ -442,6 +442,7 @@ General utility commands for bot management and information.
 **Example:**
 ```
 /update_checking Enabled
+```
 
 ---
 
