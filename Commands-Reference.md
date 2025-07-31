@@ -198,6 +198,30 @@ Commands for managing and cleaning up messages in channels.
 /botsay channel:#announcements message:"Server maintenance will begin in 30 minutes."
 ```
 
+### `/message_dump`
+
+**Description:** Dumps a user's messages from a specified channel into a downloadable file. Compresses the file and hosts it via a temporary web server for 30 minutes.
+
+> **Important:** Make sure your firewall rules are set to allow inbound connections on TCP port 80.
+
+**Parameters:**
+- `user` *(required)* - User whose messages to dump
+- `channel` *(required)* - Channel to dump messages from
+- `start_date` *(required)* - Start date in YYYY-MM-DD format (e.g., 2025-01-01)
+- `limit` *(optional)* - Maximum number of messages to fetch (default: 1000)
+
+**Features:**
+- Retrieves messages with proper pagination
+- Handles Discord API rate limits
+- Automatically cleans up orphaned dump files
+- Provides a download link via DM
+- Link expires after 30 minutes
+
+**Example:**
+```
+/message_dump user:@username channel:#general start_date:"2025-01-01" limit:500
+```
+
 ---
 
 ## Role Management Commands
@@ -408,6 +432,17 @@ General utility commands for bot management and information.
 /log_tail lines:50
 ```
 
+### `/update_checking`
+
+**Description:** Enables/disables the bot checking for updates.
+
+**Parameters:**
+- `BOOLEAN` *(required)* - Enabled or Disabled
+
+**Example:**
+```
+/update_checking Enabled
+
 ---
 
 ## PetBot Commands
@@ -447,36 +482,6 @@ Fun interaction commands available to all users (not just moderators).
 **Example:**
 ```
 /bot_pick_fav user1:@Alice user2:@Bob
-```
-
----
-
-## Archive Commands
-
-Commands for archiving and downloading user messages.
-
-### `/message_dump`
-
-**Description:** Dumps a user's messages from a specified channel into a downloadable file. Compresses the file and hosts it via a temporary web server for 30 minutes.
-
-> **Important:** Make sure your firewall rules are set to allow inbound connections on TCP port 80.
-
-**Parameters:**
-- `user` *(required)* - User whose messages to dump
-- `channel` *(required)* - Channel to dump messages from
-- `start_date` *(required)* - Start date in YYYY-MM-DD format (e.g., 2025-01-01)
-- `limit` *(optional)* - Maximum number of messages to fetch (default: 1000)
-
-**Features:**
-- Retrieves messages with proper pagination
-- Handles Discord API rate limits
-- Automatically cleans up orphaned dump files
-- Provides a download link via DM
-- Link expires after 30 minutes
-
-**Example:**
-```
-/message_dump user:@username channel:#general start_date:"2025-01-01" limit:500
 ```
 
 ---
