@@ -141,6 +141,9 @@ MODERATORS_CHANNEL_NAME = "moderators"  # Channel for bot notifications
 | `ADULT_ROLE_NAMES` | Name of the role assigned to verified adults (used for voice chaperone) | `['Dads', 'GrownUps']` |
 | `CHILD_ROLE_NAMES` | Name of the role assigned to children (used for voice chaperone) | `['Kids', 'Bambinos', 'Girls']` |
 | `HOST_IP` | IP address of the interface to use for the `/message_dump` HTTP server | `"172.116.0.73"` |
+| `UPDATE_CHECKING_ENABLED` | Default setting for bot to check for updates | `True` |
+| `UPDATE_CHECK_REPO_URL` | Repo to check for updates | `"https://github.com/BurbSec/JohnnyBot"` |
+
 
 ### Step 2: Set Environment Variable
 
