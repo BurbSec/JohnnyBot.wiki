@@ -12,12 +12,13 @@ Complete documentation for all JohnnyBot commands. Most commands require the mod
 2. [Reminder Commands](#reminder-commands)
 3. [Moderation Commands](#moderation-commands)
 4. [Message Management Commands](#message-management-commands)
-5. [Role Management Commands](#role-management-commands)
-6. [Permission Management Commands](#permission-management-commands)
-7. [Event Feed Commands](#event-feed-commands)
-8. [Utility Commands](#utility-commands)
-9. [PetBot Commands](#petbot-commands)
-10. [Archive Commands](#archive-commands)
+5. [Autoreply Commands](#autoreply-commands)
+6. [Role Management Commands](#role-management-commands)
+7. [Permission Management Commands](#permission-management-commands)
+8. [Event Feed Commands](#event-feed-commands)
+9. [Utility Commands](#utility-commands)
+10. [PetBot Commands](#petbot-commands)
+11. [Archive Commands](#archive-commands)
 
 ## Permission Requirements
 
@@ -221,6 +222,93 @@ Commands for managing and cleaning up messages in channels.
 ```
 /message_dump user:@username channel:#general start_date:"2025-01-01" limit:500
 ```
+
+---
+
+## Autoreply Commands
+
+Manage automatic reply rules that trigger when users send messages containing specific strings.
+
+### `/autoreply add`
+
+**Description:** Creates a new autoreply rule that automatically responds when a trigger string is found in messages.
+
+**Parameters:**
+- `trigger` *(required)* - The string to watch for in messages (max 500 characters)
+- `reply` *(required)* - The message to send when the trigger is found (max 2000 characters)
+- `case_sensitive` *(optional)* - Whether trigger matching should be case sensitive (default: False)
+
+**Features:**
+- Rules are isolated per Discord server
+- Only the first matching rule will trigger per message
+- Bot messages are ignored to prevent loops
+- Rules persist across bot restarts
+
+**Example:**
+```
+/autoreply add trigger:"thanks bot" reply:"You're welcome! 😊" case_sensitive:False
+```
+
+### `/autoreply list`
+
+**Description:** Lists all autoreply rules for the current server.
+
+**Parameters:** None
+
+**Features:**
+- Shows rule ID, status, trigger, reply, and case sensitivity settings
+- Displays up to 10 rules per page
+- Available to all users (not just moderators)
+- Truncates long strings for better display
+
+**Example:**
+```
+/autoreply list
+```
+
+### `/autoreply remove`
+
+**Description:** Removes an autoreply rule by its unique ID.
+
+**Parameters:**
+- `rule_id` *(required)* - The ID of the autoreply rule to remove (shown in `/autoreply list`)
+
+**Example:**
+```
+/autoreply remove rule_id:123456789_abcd1234
+```
+
+### `/autoreply toggle`
+
+**Description:** Enables or disables an existing autoreply rule without removing it.
+
+**Parameters:**
+- `rule_id` *(required)* - The ID of the autoreply rule to toggle
+
+**Features:**
+- Disabled rules remain in the system but won't trigger responses
+- Useful for temporarily disabling rules without losing them
+- Status is shown in `/autoreply list`
+
+**Example:**
+```
+/autoreply toggle rule_id:123456789_abcd1234
+```
+
+### How Autoreplies Work
+
+1. **Message Processing:** When any user sends a message, the bot checks it against all enabled autoreply rules for that server
+2. **Trigger Matching:** The bot searches for trigger strings within the message content
+3. **Case Sensitivity:** Matching respects the case_sensitive setting for each rule
+4. **Response:** If a trigger is found, the bot replies to the message with the configured response
+5. **Single Response:** Only the first matching rule will trigger a response per message
+
+### Technical Details
+
+- **Rule IDs:** Each rule gets a unique ID in the format `{guild_id}_{8_character_hash}`
+- **Storage:** Rules are stored in `autoreplies.json` and loaded into memory for fast processing
+- **Thread Safety:** Rule modifications are thread-safe using locks
+- **Error Handling:** Failed replies are logged but don't crash the system
 
 ---
 
