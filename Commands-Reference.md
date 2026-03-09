@@ -1,6 +1,6 @@
 # Commands Reference
 
-Complete documentation for all JohnnyBot commands. Most commands require the moderator role, except for PetBot interactions which are available to all users.
+Complete documentation for all JohnnyBot commands. Most commands require the moderator role; exceptions are noted below.
 
 ## Navigation
 - **[← Back to Home](Home)** 
@@ -18,14 +18,13 @@ Complete documentation for all JohnnyBot commands. Most commands require the mod
 8. [Event Feed Commands](#event-feed-commands)
 9. [Utility Commands](#utility-commands)
 10. [PetBot Commands](#petbot-commands)
-11. [Archive Commands](#archive-commands)
 
 ## Permission Requirements
 
 | Permission Level | Commands Available | Who Can Use |
 |------------------|-------------------|-------------|
-| **Moderator** | Most commands | Users with the `MODERATOR_ROLE_NAME` role |
-| **Everyone** | PetBot commands | All server members |
+| **Moderator** | Most commands (moderation, message management, reminders, role/permission management, autoreply add/remove/toggle) | Users with the `MODERATOR_ROLE_NAME` role |
+| **Everyone** | PetBot commands, `/log_tail`, `/list_reminders`, `/autoreply list`, `/dashboard`, event feed queries (`/list_event_feeds`, `/remove_event_feed`, `/check_event_feeds`) | All server members |
 
 > **Note:** The moderator role name is configured in [`config.py`](../config.py) as `MODERATOR_ROLE_NAME`.
 
@@ -43,7 +42,7 @@ Manage recurring reminders sent to specific channels at regular intervals.
 - `channel` *(required)* - The target channel for the reminder
 - `title` *(required)* - Title of the reminder
 - `message` *(required)* - The reminder content
-- `interval` *(required)* - Interval in seconds between reminders
+- `interval` *(required)* - Interval in seconds between reminders (minimum 60)
 
 **Example:**
 ```
@@ -92,14 +91,14 @@ Commands for managing server members and enforcing rules.
 
 ### `/voice_chaperone`
 
-**Description:** Change the state of voice chaperone enforcement.
+**Description:** Enable or disable the voice channel chaperone functionality.
 
 **Parameters:**
-- `Boolean` *(required)* - `True` = on, `False` = off
+- `enabled` *(required)* - `True` to enable, `False` to disable voice chaperone
 
 **Example:**
 ```
-/voice_chaperone:True
+/voice_chaperone enabled:True
 ```
 
 ### `/kick`
@@ -203,7 +202,7 @@ Commands for managing and cleaning up messages in channels.
 
 **Description:** Dumps a user's messages from a specified channel into a downloadable file. Compresses the file and hosts it via a temporary web server for 30 minutes.
 
-> **Important:** Make sure your firewall rules are set to allow inbound connections on TCP port 80.
+> **Important:** The bot hosts the file on a dynamically assigned port. Make sure your firewall rules allow inbound connections on the port shown in the download link.
 
 **Parameters:**
 - `user` *(required)* - User whose messages to dump
@@ -464,24 +463,28 @@ Mass clone or clear permissions for categories, channels, and roles.
 
 ## Event Feed Commands
 
-Manage calendar feed integrations for automatic event notifications.
+Manage calendar and RSS feed integrations for automatic event notifications.
 
 ### `/add_event_feed`
 
-**Description:** Adds a calendar feed URL to check for events, and posts them to a channel. Also adds events to Discord Server Events.
+**Description:** Adds a calendar (iCal) or RSS feed URL to check for events, and posts them to a channel. Also adds events to Discord Server Events. The feed type is auto-detected.
 
 **Parameters:**
-- `calendar_url` *(required)* - URL of the calendar feed
+- `calendar_url` *(required)* - URL of the calendar or RSS feed
 - `channel_name` *(optional)* - Channel to post notifications (default: bot-trap)
+- `show_description` *(optional)* - Show event description in notifications (default: True)
+- `show_location` *(optional)* - Show event location in notifications (default: True)
+- `show_link` *(optional)* - Show event URL link in notifications (default: True)
+- `announce` *(optional)* - Announce events Monday/Thursday at 10 AM Central (default: False)
 
 **Example:**
 ```
-/add_event_feed calendar_url:"https://calendar.google.com/calendar/ical/example%40gmail.com/public/basic.ics" channel_name:"events"
+/add_event_feed calendar_url:"https://calendar.google.com/calendar/ical/example%40gmail.com/public/basic.ics" channel_name:"events" announce:True
 ```
 
 ### `/list_event_feeds`
 
-**Description:** Lists all registered calendar feeds.
+**Description:** Lists all registered event feeds with their settings.
 
 **Parameters:** None
 
@@ -492,14 +495,25 @@ Manage calendar feed integrations for automatic event notifications.
 
 ### `/remove_event_feed`
 
-**Description:** Removes a calendar feed.
+**Description:** Removes an event feed.
 
 **Parameters:**
-- `feed_url` *(required)* - URL of the calendar feed to remove
+- `feed_url` *(required)* - URL of the feed to remove
 
 **Example:**
 ```
 /remove_event_feed feed_url:"https://calendar.google.com/calendar/ical/example%40gmail.com/public/basic.ics"
+```
+
+### `/check_event_feeds`
+
+**Description:** Manually check all event feeds for new events now, bypassing the automatic 24-hour check interval.
+
+**Parameters:** None
+
+**Example:**
+```
+/check_event_feeds
 ```
 
 ---
@@ -522,14 +536,25 @@ General utility commands for bot management and information.
 
 ### `/update_checking`
 
-**Description:** Enables/disables the bot checking for updates.
+**Description:** Enable or disable the automatic update checking functionality. When enabled, the bot checks the GitHub repository daily and notifies moderators when updates are available.
 
 **Parameters:**
-- `BOOLEAN` *(required)* - Enabled or Disabled
+- `enabled` *(required)* - `True` to enable, `False` to disable update checking
 
 **Example:**
 ```
-/update_checking Enabled
+/update_checking enabled:True
+```
+
+### `/dashboard`
+
+**Description:** Display a dashboard of all available commands grouped by category. Posts the dashboard to the current channel for all users to see.
+
+**Parameters:** None
+
+**Example:**
+```
+/dashboard
 ```
 
 ---

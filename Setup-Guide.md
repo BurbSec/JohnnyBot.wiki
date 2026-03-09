@@ -23,7 +23,7 @@ Before you begin, ensure you have:
 - **Python 3.7 or higher** (tested up to Python 3.13)
 - **Git** for cloning the repository
 - **A Discord server** where you have administrative permissions
-- **Firewall access** to allow inbound connections on TCP port 80 (for message archive hosting)
+- **Firewall access** to allow inbound connections on the dynamically assigned port used by the message archive HTTP server
 
 ## Installation
 
@@ -239,7 +239,7 @@ sudo systemctl start johnnybot
 - Try restarting the bot to refresh command registration
 
 #### Message Archive Issues
-- Ensure your firewall allows inbound connections on TCP port 80
+- Ensure your firewall allows inbound connections on the dynamically assigned port shown in the download link
 - Check that the bot has "Read Message History" permission
 - Verify the user and channel exist and are accessible
 
@@ -264,7 +264,7 @@ Once your bot is running successfully:
 
 1. **[Explore the Commands Reference](Commands-Reference)** to learn about all available commands
 2. **Configure reminders** for your server's needs
-3. **Set up event feeds** if you use external calendars
+3. **Set up event feeds** if you use external calendars or RSS feeds
 4. **Test moderation commands** in a safe environment
 
 **[← Back to Home](Home)** | **[Commands Reference →](Commands-Reference)**

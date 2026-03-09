@@ -27,8 +27,9 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 - Persistent reminder storage with automatic scheduling
 
 ### Event Feed Integration
-- Subscribe to calendar feeds and get notifications for new events
-- Configurable notification channels
+- Subscribe to calendar (iCal) or RSS feeds and get notifications for new events
+- Configurable notification channels and display options
+- Optional Monday/Thursday announcement scheduling
 
 ### Logging and Notifications
 - Logs actions and errors to a rotating log file in the bot directory
@@ -50,7 +51,7 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 
 - **Python 3.7** (tested up to 3.13)
 - All modules in [`requirements.txt`](../requirements.txt)
-- **Firewall rule** allowing inbound connections on port TCP port 80 (for message archive hosting)
+- **Firewall rule** allowing inbound connections on the dynamically assigned port used by the message archive HTTP server
 
 ## Getting Started
 
