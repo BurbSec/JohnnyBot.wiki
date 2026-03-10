@@ -16,15 +16,16 @@ Complete documentation for all JohnnyBot commands. Most commands require the mod
 6. [Role Management Commands](#role-management-commands)
 7. [Permission Management Commands](#permission-management-commands)
 8. [Event Feed Commands](#event-feed-commands)
-9. [Utility Commands](#utility-commands)
-10. [PetBot Commands](#petbot-commands)
+9. [Event Announcement Commands](#event-announcement-commands)
+10. [Utility Commands](#utility-commands)
+11. [PetBot Commands](#petbot-commands)
 
 ## Permission Requirements
 
 | Permission Level | Commands Available | Who Can Use |
 |------------------|-------------------|-------------|
 | **Moderator** | Most commands (moderation, message management, reminders, role/permission management, autoreply add/remove/toggle) | Users with the `MODERATOR_ROLE_NAME` role |
-| **Everyone** | PetBot commands, `/log_tail`, `/list_reminders`, `/autoreply list`, `/dashboard`, event feed queries (`/list_event_feeds`, `/remove_event_feed`, `/check_event_feeds`) | All server members |
+| **Everyone** | PetBot commands, `/log_tail`, `/list_reminders`, `/autoreply list`, `/dashboard`, event feed queries (`/list_event_feeds`, `/remove_event_feed`, `/check_event_feeds`), event announcements (`/event_announce`, `/disable_event_announce`) | All server members |
 
 > **Note:** The moderator role name is configured in [`config.py`](../config.py) as `MODERATOR_ROLE_NAME`.
 
@@ -463,28 +464,32 @@ Mass clone or clear permissions for categories, channels, and roles.
 
 ## Event Feed Commands
 
-Manage calendar and RSS feed integrations for automatic event notifications.
+Subscribe to iCal or RSS feeds to automatically create Discord Events.
+
+Feeds are checked weekly (Monday 10am CT) and on-demand. Events in the next 30 days are created as Discord Scheduled Events (duplicates detected by name + start time). For RSS feeds (e.g. Meetup), the bot follows each entry's link and extracts JSON-LD `Event` data from the page for accurate dates, locations, and descriptions.
+
+Feed subscriptions persist across bot restarts in `event_feeds.json`.
 
 ### `/add_event_feed`
 
-**Description:** Adds a calendar (iCal) or RSS feed URL to check for events, and posts them to a channel. Also adds events to Discord Server Events. The feed type is auto-detected.
+**Description:** Adds a calendar (iCal) or RSS feed URL. The feed type is auto-detected. Immediately performs an initial check after adding.
 
 **Parameters:**
-- `calendar_url` *(required)* - URL of the calendar or RSS feed
-- `channel_name` *(optional)* - Channel to post notifications (default: bot-trap)
-- `show_description` *(optional)* - Show event description in notifications (default: True)
-- `show_location` *(optional)* - Show event location in notifications (default: True)
-- `show_link` *(optional)* - Show event URL link in notifications (default: True)
-- `announce` *(optional)* - Announce events Monday/Thursday at 10 AM Central (default: False)
+- `feed_name` *(required)* - A short name to identify this feed (e.g. "BurbSec")
+- `calendar_url` *(required)* - URL of the iCal or RSS feed
+- `channel` *(required)* - Discord channel to post event notifications
+- `show_description` *(optional)* - Show event description in notifications (default: Yes)
+- `show_location` *(optional)* - Show event location in notifications (default: Yes)
+- `show_link` *(optional)* - Show event URL link in notifications (default: Yes)
 
 **Example:**
 ```
-/add_event_feed calendar_url:"https://calendar.google.com/calendar/ical/example%40gmail.com/public/basic.ics" channel_name:"events" announce:True
+/add_event_feed feed_name:"BurbSec" calendar_url:"https://www.meetup.com/burbsec/events/ical/" channel:#local-events
 ```
 
 ### `/list_event_feeds`
 
-**Description:** Lists all registered event feeds with their settings.
+**Description:** Lists all registered event feeds with their name, URL, type, channel, and display options.
 
 **Parameters:** None
 
@@ -495,25 +500,68 @@ Manage calendar and RSS feed integrations for automatic event notifications.
 
 ### `/remove_event_feed`
 
-**Description:** Removes an event feed.
+**Description:** Removes an event feed by name.
 
 **Parameters:**
-- `feed_url` *(required)* - URL of the feed to remove
+- `feed_name` *(required)* - Name of the feed to remove (shown in `/list_event_feeds`)
 
 **Example:**
 ```
-/remove_event_feed feed_url:"https://calendar.google.com/calendar/ical/example%40gmail.com/public/basic.ics"
+/remove_event_feed feed_name:"BurbSec"
 ```
 
 ### `/check_event_feeds`
 
-**Description:** Manually check all event feeds for new events now, bypassing the automatic 24-hour check interval.
+**Description:** Manually check all event feeds for new events now. Reports how many feeds were checked, events found, and any errors.
 
 **Parameters:** None
 
 **Example:**
 ```
 /check_event_feeds
+```
+
+### How Feed Checking Works
+
+1. **iCal feeds** — Parsed directly for `VEVENT` components with dates, locations, descriptions, and URLs
+2. **RSS feeds** — Each RSS `<item>` link is followed; the page is scraped for `<script type="application/ld+json">` containing a `@type: "Event"` object (schema.org); this provides accurate start/end dates, locations, and descriptions
+3. **30-day filter** — Only events starting within the next 30 days are processed
+4. **Discord Events** — Created as external scheduled events with duplicate detection (same name + start time)
+5. **Persistence** — `posted_events` UIDs are tracked to avoid re-posting; feed configs saved to `event_feeds.json`
+
+---
+
+## Event Announcement Commands
+
+Announce this week's Discord Scheduled Events to a channel, independent of feeds. Works with any events, whether created manually or by feed integration.
+
+### `/event_announce`
+
+**Description:** Enable weekly event announcements for this server. Once enabled, the bot posts this week's Discord Events every Monday and Thursday at 10am Central Time. Announcements include an embed with date, time, location, and a Discord event URL for preview.
+
+**Parameters:**
+- `channel` *(required)* - Channel to post event announcements in
+
+**Features:**
+- Independent of feed subscriptions — works even if no feeds are configured
+- Reads the guild's Discord Scheduled Events directly
+- Persists across restarts in `event_announce.json`
+- Also triggers immediately after new events are created via feeds
+
+**Example:**
+```
+/event_announce channel:#events
+```
+
+### `/disable_event_announce`
+
+**Description:** Disable weekly event announcements for this server.
+
+**Parameters:** None
+
+**Example:**
+```
+/disable_event_announce
 ```
 
 ---
