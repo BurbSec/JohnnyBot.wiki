@@ -23,7 +23,7 @@ Complete documentation for all JohnnyBot commands. Most commands require the mod
 
 | Permission Level | Commands Available | Who Can Use |
 |------------------|-------------------|-------------|
-| **Moderator** | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, event feed add/remove/check, `/voice_chaperone`, `/update_checking`) | Users with the `MODERATOR_ROLE_NAME` role |
+| **Moderator** | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, event feed add/remove/check, `/voice_chaperone`) | Users with the `MODERATOR_ROLE_NAME` role |
 | **Everyone** | PetBot commands, `/log_tail`, `/list_reminders`, `/autoreply list`, `/dashboard`, `/list_users_without_roles`, `/list_event_feeds` | All server members |
 
 > **Note:** The moderator role name is configured in your `config.py` as `MODERATOR_ROLE_NAME`.
@@ -548,19 +548,11 @@ General utility commands for bot management and information.
 /log_tail lines:50
 ```
 
-### `/update_checking`
+### Update Checking (config-only)
 
-**Description:** Enable or disable the automatic update checking functionality. When enabled, the bot checks the GitHub repository daily and notifies moderators when updates are available.
+Update checking has no slash command — it's controlled entirely by `config.py`. With `UPDATE_CHECKING_ENABLED`, the bot checks the GitHub repository daily and notifies moderators when updates are available.
 
-If `AUTO_UPDATE_ENABLED` is set in `config.py`, the bot goes further: updates whose CI checks passed and which don't modify `config_example.py` are pulled automatically (`git pull --ff-only`, plus `pip install` if `requirements.txt` changed) and the bot restarts itself, announcing the update in the moderators channel. Updates that touch `config_example.py`, lack green CI, or fail to pull fall back to a manual-update notification.
-
-**Parameters:**
-- `enabled` *(required)* - `True` to enable, `False` to disable update checking
-
-**Example:**
-```
-/update_checking enabled:True
-```
+If `AUTO_UPDATE_ENABLED` is also set, the bot goes further: updates whose CI checks passed and which don't modify `config_example.py` are pulled automatically (`git pull --ff-only`, plus `pip install` if `requirements.txt` changed) and the bot restarts itself, announcing the update in the moderators channel. Updates that touch `config_example.py`, lack green CI, or fail to pull fall back to a manual-update notification.
 
 ### `/dashboard`
 
