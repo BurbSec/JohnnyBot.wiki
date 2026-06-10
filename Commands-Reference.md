@@ -552,6 +552,8 @@ General utility commands for bot management and information.
 
 **Description:** Enable or disable the automatic update checking functionality. When enabled, the bot checks the GitHub repository daily and notifies moderators when updates are available.
 
+If `AUTO_UPDATE_ENABLED` is set in `config.py`, the bot goes further: updates whose CI checks passed and which don't modify `config_example.py` are pulled automatically (`git pull --ff-only`, plus `pip install` if `requirements.txt` changed) and the bot restarts itself, announcing the update in the moderators channel. Updates that touch `config_example.py`, lack green CI, or fail to pull fall back to a manual-update notification.
+
 **Parameters:**
 - `enabled` *(required)* - `True` to enable, `False` to disable update checking
 

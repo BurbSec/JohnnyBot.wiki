@@ -147,6 +147,7 @@ MODERATORS_CHANNEL_NAME = 'moderators_only'  # Channel for bot notifications
 | `CHILD_ROLE_NAMES` | Names of the roles assigned to children (used for voice chaperone) | `{'Kids', 'Bambinos', 'Girls'}` |
 | `UPDATE_CHECKING_ENABLED` | Default setting for bot to check for updates | `True` |
 | `UPDATE_CHECK_REPO_URL` | Repo to check for updates | `"https://github.com/BurbSec/JohnnyBot"` |
+| `AUTO_UPDATE_ENABLED` | When `True`, the bot automatically pulls updates that passed CI and don't change `config_example.py`, then restarts itself. Requires running from a git checkout | `False` |
 | `BOT_TIMEZONE` | Timezone for scheduled jobs and event announcements | `'America/Chicago'` |
 
 
