@@ -27,9 +27,9 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 - Persistent reminder storage with automatic scheduling
 
 ### Event Feed Integration
-- Subscribe to calendar (iCal) or RSS feeds and get notifications for new events
-- Configurable notification channels and display options
-- Optional Monday/Thursday announcement scheduling
+- Subscribe to calendar (iCal) or RSS feeds (including Meetup.com) and automatically create Discord Scheduled Events
+- Per-feed announcement channel configured when the feed is added
+- Automatic schedule: weekly feed check (Monday 9am), "This Week" preview (Monday 10am), and day-of reminders (daily 10am) — timezone configurable via `BOT_TIMEZONE`
 
 ### Logging and Notifications
 - Logs actions and errors to a rotating log file in the bot directory
@@ -37,11 +37,11 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 
 ### Message Archive
 - Allows moderators to dump and archive user messages from specific channels
-- Provides temporary download links for message archives
+- Delivers the archive as a zipped file via DM (25 MB Discord attachment cap)
 - Automatically cleans up old archive files
 
 ### Channel Write Protection
-- Deletes any non-moderator messages posted in the `PROTECTED_CHANNELS` you define in [`config.py`](../config.py)
+- Deletes any non-moderator messages posted in the `PROTECTED_CHANNELS` you define in your `config.py` (copied from [`config_example.py`](../config_example.py))
 - This is a hack to get around Discord's requirement of a minimum number of messageable channels
 
 ### PetBot Interactions
@@ -49,9 +49,8 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 
 ## Requirements
 
-- **Python 3.7** (tested up to 3.13)
+- **Python 3.11+** (tested on 3.11 and 3.12 in CI)
 - All modules in [`requirements.txt`](../requirements.txt)
-- **Firewall rule** allowing inbound connections on the dynamically assigned port used by the message archive HTTP server
 
 ## Getting Started
 

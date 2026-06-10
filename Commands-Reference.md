@@ -16,18 +16,17 @@ Complete documentation for all JohnnyBot commands. Most commands require the mod
 6. [Role Management Commands](#role-management-commands)
 7. [Permission Management Commands](#permission-management-commands)
 8. [Event Feed Commands](#event-feed-commands)
-9. [Event Announcement Commands](#event-announcement-commands)
-10. [Utility Commands](#utility-commands)
-11. [PetBot Commands](#petbot-commands)
+9. [Utility Commands](#utility-commands)
+10. [PetBot Commands](#petbot-commands)
 
 ## Permission Requirements
 
 | Permission Level | Commands Available | Who Can Use |
 |------------------|-------------------|-------------|
-| **Moderator** | Most commands (moderation, message management, reminders, role/permission management, autoreply add/remove/toggle) | Users with the `MODERATOR_ROLE_NAME` role |
-| **Everyone** | PetBot commands, `/log_tail`, `/list_reminders`, `/autoreply list`, `/dashboard`, event feed queries (`/list_event_feeds`, `/remove_event_feed`, `/check_event_feeds`), event announcements (`/event_announce`, `/disable_event_announce`) | All server members |
+| **Moderator** | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, `/voice_chaperone`, `/update_checking`) | Users with the `MODERATOR_ROLE_NAME` role |
+| **Everyone** | PetBot commands, `/log_tail`, `/list_reminders`, `/autoreply list`, `/dashboard`, `/list_users_without_roles`, and all event feed commands (`/add_event_feed`, `/list_event_feeds`, `/remove_event_feed`, `/check_event_feeds`) | All server members |
 
-> **Note:** The moderator role name is configured in [`config.py`](../config.py) as `MODERATOR_ROLE_NAME`.
+> **Note:** The moderator role name is configured in your `config.py` as `MODERATOR_ROLE_NAME`.
 
 ---
 
@@ -104,7 +103,7 @@ Commands for managing server members and enforcing rules.
 
 ### `/kick`
 
-**Description:** Kicks up to 64 members from the server.
+**Description:** Kicks one or more members from the server.
 
 **Parameters:**
 - `members` *(required)* - Members to kick (separate multiple users with spaces)
@@ -117,7 +116,7 @@ Commands for managing server members and enforcing rules.
 
 ### `/kick_role`
 
-**Description:** Kicks up to 64 members with a specified role from the server.
+**Description:** Kicks all members with a specified role from the server.
 
 **Parameters:**
 - `role` *(required)* - Role whose members to kick
@@ -201,9 +200,9 @@ Commands for managing and cleaning up messages in channels.
 
 ### `/message_dump`
 
-**Description:** Dumps a user's messages from a specified channel into a downloadable file. Compresses the file and hosts it via a temporary web server for 30 minutes.
+**Description:** Dumps a user's messages from a specified channel into a zipped archive and DMs it to you as a file attachment.
 
-> **Important:** The bot hosts the file on a dynamically assigned port. Make sure your firewall rules allow inbound connections on the port shown in the download link.
+> **Important:** Discord caps DM attachments at 25 MB. If the archive exceeds the cap, reduce the `limit` or use a later `start_date`.
 
 **Parameters:**
 - `user` *(required)* - User whose messages to dump
@@ -215,8 +214,7 @@ Commands for managing and cleaning up messages in channels.
 - Retrieves messages with proper pagination
 - Handles Discord API rate limits
 - Automatically cleans up orphaned dump files
-- Provides a download link via DM
-- Link expires after 30 minutes
+- Delivers the zipped archive via DM
 
 **Example:**
 ```
@@ -318,7 +316,7 @@ Commands for managing user roles efficiently.
 
 ### `/assign_role`
 
-**Description:** Assigns a role to up to 64 users at once.
+**Description:** Assigns a role to multiple users at once.
 
 **Parameters:**
 - `role` *(required)* - Role to assign to the users
@@ -335,7 +333,7 @@ Commands for managing user roles efficiently.
 
 ### `/remove_role`
 
-**Description:** Removes a role from up to 64 users at once.
+**Description:** Removes a role from multiple users at once.
 
 **Parameters:**
 - `role` *(required)* - Role to remove from the users
@@ -464,23 +462,26 @@ Mass clone or clear permissions for categories, channels, and roles.
 
 ## Event Feed Commands
 
-Subscribe to iCal or RSS feeds to automatically create Discord Events.
+Subscribe to iCal or RSS feeds to automatically create Discord Events and announce them.
 
-Feeds are checked weekly (Monday 10am CT) and on-demand. Events in the next 30 days are created as Discord Scheduled Events (duplicates detected by name + start time). For RSS feeds (e.g. Meetup), the bot follows each entry's link and extracts JSON-LD `Event` data from the page for accurate dates, locations, and descriptions.
+Feeds are checked weekly (Monday 9am) and on-demand. Events in the next 30 days are created as Discord Scheduled Events (duplicates detected by name + start time). For RSS feeds (e.g. Meetup), the bot follows each entry's link and extracts JSON-LD `Event` data from the page for accurate dates, locations, and descriptions.
 
-Feed subscriptions persist across bot restarts in `event_feeds.json`.
+Adding a feed also enables automatic event announcements to the channel you choose — no separate setup command needed:
+
+- **Weekly preview** — every Monday at 10am, the bot posts "This Week" embeds for the server's Discord Scheduled Events starting that week
+- **Day-of reminders** — every day at 10am, the bot posts "Today" embeds for events starting that day
+- Announcements read the guild's Discord Scheduled Events directly, so manually created events are announced too
+
+All scheduled jobs use the timezone set by `BOT_TIMEZONE` in `config.py` (default `America/Chicago`). Feed subscriptions persist across bot restarts in `event_feeds.json`; the announcement channel persists in `event_announce.json`.
 
 ### `/add_event_feed`
 
-**Description:** Adds a calendar (iCal) or RSS feed URL. The feed type is auto-detected. Immediately performs an initial check after adding.
+**Description:** Adds a calendar (iCal) or RSS feed URL. The feed type is auto-detected. Immediately performs an initial check after adding and enables weekly/day-of announcements to the given channel.
 
 **Parameters:**
 - `feed_name` *(required)* - A short name to identify this feed (e.g. "BurbSec")
 - `calendar_url` *(required)* - URL of the iCal or RSS feed
-- `channel` *(required)* - Discord channel to post event notifications
-- `show_description` *(optional)* - Show event description in notifications (default: Yes)
-- `show_location` *(optional)* - Show event location in notifications (default: Yes)
-- `show_link` *(optional)* - Show event URL link in notifications (default: Yes)
+- `channel` *(required)* - Discord channel to post weekly and day-of event announcements
 
 **Example:**
 ```
@@ -500,7 +501,7 @@ Feed subscriptions persist across bot restarts in `event_feeds.json`.
 
 ### `/remove_event_feed`
 
-**Description:** Removes an event feed by name.
+**Description:** Removes an event feed by name. If it was the guild's last feed, automatic announcements are disabled too.
 
 **Parameters:**
 - `feed_name` *(required)* - Name of the feed to remove (shown in `/list_event_feeds`)
@@ -528,41 +529,6 @@ Feed subscriptions persist across bot restarts in `event_feeds.json`.
 3. **30-day filter** — Only events starting within the next 30 days are processed
 4. **Discord Events** — Created as external scheduled events with duplicate detection (same name + start time)
 5. **Persistence** — `posted_events` UIDs are tracked to avoid re-posting; feed configs saved to `event_feeds.json`
-
----
-
-## Event Announcement Commands
-
-Announce this week's Discord Scheduled Events to a channel, independent of feeds. Works with any events, whether created manually or by feed integration.
-
-### `/event_announce`
-
-**Description:** Enable weekly event announcements for this server. Once enabled, the bot posts this week's Discord Events every Monday and Thursday at 10am Central Time. Announcements include an embed with date, time, location, and a Discord event URL for preview.
-
-**Parameters:**
-- `channel` *(required)* - Channel to post event announcements in
-
-**Features:**
-- Independent of feed subscriptions — works even if no feeds are configured
-- Reads the guild's Discord Scheduled Events directly
-- Persists across restarts in `event_announce.json`
-- Also triggers immediately after new events are created via feeds
-
-**Example:**
-```
-/event_announce channel:#events
-```
-
-### `/disable_event_announce`
-
-**Description:** Disable weekly event announcements for this server.
-
-**Parameters:** None
-
-**Example:**
-```
-/disable_event_announce
-```
 
 ---
 
@@ -658,8 +624,8 @@ Fun interaction commands available to all users (not just moderators).
    - Channel references use `#channel-name` format
 
 2. **Batch Operations:**
-   - Many commands support multiple users (up to 64)
-   - Separate multiple users with spaces or newlines
+   - Many commands support multiple users in one invocation
+   - Separate multiple users with spaces or newlines (mentions, user IDs, usernames, or display names all work)
    - Use consistent formatting for better results
 
 3. **Permission Considerations:**

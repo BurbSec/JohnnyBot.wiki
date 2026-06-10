@@ -20,10 +20,9 @@ This guide will walk you through installing, configuring, and running JohnnyBot 
 
 Before you begin, ensure you have:
 
-- **Python 3.7 or higher** (tested up to Python 3.13)
+- **Python 3.11 or higher** (tested on 3.11 and 3.12 in CI)
 - **Git** for cloning the repository
 - **A Discord server** where you have administrative permissions
-- **Firewall access** to allow inbound connections on the dynamically assigned port used by the message archive HTTP server
 
 ## Installation
 
@@ -121,28 +120,34 @@ JohnnyBot requires specific Discord permissions to function properly. When creat
 
 ### Step 1: Configure Bot Settings
 
-Open the [`config.py`](../config.py) file in a text editor and modify the following constants according to your server's setup:
+Copy the example config and edit it for your server (`config.py` is gitignored, so your customizations won't conflict with `git pull`):
+
+```shell
+cp config_example.py config.py
+```
+
+Then modify the constants in `config.py` according to your server's setup:
 
 ```python
 # Required Configuration
-MODERATOR_ROLE_NAME = "Moderator"  # Name of the moderator role
-PROTECTED_CHANNELS = ["announcements", "rules"]  # Read-only channels
-MODERATORS_CHANNEL_NAME = "moderators"  # Channel for bot notifications
+MODERATOR_ROLE_NAME = 'Moderators'  # Name of the moderator role
+PROTECTED_CHANNELS = {'announcements', 'rules'}  # Read-only channels
+MODERATORS_CHANNEL_NAME = 'moderators_only'  # Channel for bot notifications
 ```
 
 ### Configuration Options
 
 | Setting | Description | Example |
 |---------|-------------|---------|
-| `MODERATOR_ROLE_NAME` | Name of the moderator role. Necessary for mods to use bot commands | `"Moderator"` |
-| `PROTECTED_CHANNELS` | List of channels you wish to force to read-only when Discord requires them not to be | `["announcements", "rules"]` |
-| `MODERATORS_CHANNEL_NAME` | Name of the moderators chat channel for bot notifications | `"moderators"` |
-| `VOICE_CHAPERONE_ENABLED` | Default state of the voice chaperone functionality | `False` |
-| `ADULT_ROLE_NAMES` | Name of the role assigned to verified adults (used for voice chaperone) | `['Dads', 'GrownUps']` |
-| `CHILD_ROLE_NAMES` | Name of the role assigned to children (used for voice chaperone) | `['Kids', 'Bambinos', 'Girls']` |
-| `HOST_IP` | IP address of the interface to use for the `/message_dump` HTTP server | `"172.116.0.73"` |
+| `MODERATOR_ROLE_NAME` | Name of the moderator role. Necessary for mods to use bot commands | `'Moderators'` |
+| `PROTECTED_CHANNELS` | Set of channels you wish to force to read-only when Discord requires them not to be | `{'announcements', 'rules'}` |
+| `MODERATORS_CHANNEL_NAME` | Name of the moderators chat channel for bot notifications | `'moderators_only'` |
+| `VOICE_CHAPERONE_ENABLED` | Default state of the voice chaperone functionality | `True` |
+| `ADULT_ROLE_NAMES` | Names of the roles assigned to verified adults (used for voice chaperone) | `{'Dads', 'GrownUps'}` |
+| `CHILD_ROLE_NAMES` | Names of the roles assigned to children (used for voice chaperone) | `{'Kids', 'Bambinos', 'Girls'}` |
 | `UPDATE_CHECKING_ENABLED` | Default setting for bot to check for updates | `True` |
 | `UPDATE_CHECK_REPO_URL` | Repo to check for updates | `"https://github.com/BurbSec/JohnnyBot"` |
+| `BOT_TIMEZONE` | Timezone for scheduled jobs and event announcements | `'America/Chicago'` |
 
 
 ### Step 2: Set Environment Variable
@@ -231,7 +236,7 @@ sudo systemctl start johnnybot
 #### Permission Errors
 - Verify the bot has all required permissions listed above
 - Check that the bot's role is above the roles it needs to manage
-- Ensure the moderator role name in [`config.py`](../config.py) matches your server's role
+- Ensure the moderator role name in your `config.py` matches your server's role
 
 #### Commands Not Working
 - Verify you have the moderator role (most commands are restricted)
@@ -239,9 +244,9 @@ sudo systemctl start johnnybot
 - Try restarting the bot to refresh command registration
 
 #### Message Archive Issues
-- Ensure your firewall allows inbound connections on the dynamically assigned port shown in the download link
 - Check that the bot has "Read Message History" permission
 - Verify the user and channel exist and are accessible
+- Archives are DM'd as zip attachments; Discord caps attachments at 25 MB, so reduce the `limit` or narrow the `start_date` if the dump is too large
 
 ### Getting Help
 
