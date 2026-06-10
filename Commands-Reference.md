@@ -23,8 +23,8 @@ Complete documentation for all JohnnyBot commands. Most commands require the mod
 
 | Permission Level | Commands Available | Who Can Use |
 |------------------|-------------------|-------------|
-| **Moderator** | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, `/voice_chaperone`, `/update_checking`) | Users with the `MODERATOR_ROLE_NAME` role |
-| **Everyone** | PetBot commands, `/log_tail`, `/list_reminders`, `/autoreply list`, `/dashboard`, `/list_users_without_roles`, and all event feed commands (`/add_event_feed`, `/list_event_feeds`, `/remove_event_feed`, `/check_event_feeds`) | All server members |
+| **Moderator** | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, event feed add/remove/check, `/voice_chaperone`, `/update_checking`) | Users with the `MODERATOR_ROLE_NAME` role |
+| **Everyone** | PetBot commands, `/log_tail`, `/list_reminders`, `/autoreply list`, `/dashboard`, `/list_users_without_roles`, `/list_event_feeds` | All server members |
 
 > **Note:** The moderator role name is configured in your `config.py` as `MODERATOR_ROLE_NAME`.
 
@@ -103,7 +103,7 @@ Commands for managing server members and enforcing rules.
 
 ### `/kick`
 
-**Description:** Kicks one or more members from the server.
+**Description:** Kicks up to 64 members from the server (Discord API limit).
 
 **Parameters:**
 - `members` *(required)* - Members to kick (separate multiple users with spaces)
@@ -116,7 +116,7 @@ Commands for managing server members and enforcing rules.
 
 ### `/kick_role`
 
-**Description:** Kicks all members with a specified role from the server.
+**Description:** Kicks up to 64 members with a specified role from the server (Discord API limit).
 
 **Parameters:**
 - `role` *(required)* - Role whose members to kick
@@ -316,7 +316,7 @@ Commands for managing user roles efficiently.
 
 ### `/assign_role`
 
-**Description:** Assigns a role to multiple users at once.
+**Description:** Assigns a role to up to 64 users at once (Discord API limit).
 
 **Parameters:**
 - `role` *(required)* - Role to assign to the users
@@ -333,7 +333,7 @@ Commands for managing user roles efficiently.
 
 ### `/remove_role`
 
-**Description:** Removes a role from multiple users at once.
+**Description:** Removes a role from up to 64 users at once (Discord API limit).
 
 **Parameters:**
 - `role` *(required)* - Role to remove from the users
@@ -624,7 +624,7 @@ Fun interaction commands available to all users (not just moderators).
    - Channel references use `#channel-name` format
 
 2. **Batch Operations:**
-   - Many commands support multiple users in one invocation
+   - Many commands support multiple users (up to 64, a Discord API limit)
    - Separate multiple users with spaces or newlines (mentions, user IDs, usernames, or display names all work)
    - Use consistent formatting for better results
 
