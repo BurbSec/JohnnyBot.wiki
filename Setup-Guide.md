@@ -101,6 +101,17 @@ JohnnyBot requires specific Discord permissions to function properly. When creat
 | **Use Slash Commands** | All slash command functionality |
 | **Embed Links** | Rich embed messages (event notifications) |
 | **Attach Files** | Log file attachments |
+| **Kick Members** | `/kick`, `/kick_role`, and the automatic DM kick (see below) |
+
+### Before You Deploy: the DM Policy
+
+**Anyone who sends the bot a direct message is kicked** from every server they share with it, and the kick is posted to the moderators channel. This is always on and has no config toggle.
+
+Exempt from the kick:
+- Users with `MODERATOR_ROLE_NAME`
+- Anyone the bot DMed in the last 24 hours, so replying to a `/message_dump` archive or `/log_tail` output is safe
+
+Make sure your members know this before you invite the bot, and confirm the bot's role sits high enough in the hierarchy to kick the members you expect it to — a kick it cannot perform is logged as an error and reported, not silently ignored.
 
 ### Voice Permissions
 
@@ -253,14 +264,27 @@ sudo systemctl start johnnybot
 
 If you encounter issues:
 
-1. **Check the logs** using the `/log_tail` command
+1. **Check the logs** using the `/log_tail` command (moderators only)
 2. **Review the console output** for error messages
 3. **Open an issue** on the [GitHub repository](https://github.com/burbsec/johnnybot/issues)
 4. **Check existing issues** for similar problems and solutions
 
 ### Log Files
 
-JohnnyBot creates rotating log files in the bot directory. Use the `/log_tail` command to get recent log entries sent to your DMs for troubleshooting.
+JohnnyBot creates rotating log files in the bot directory. Moderators can use the `/log_tail` command to get recent log entries sent to their DMs for troubleshooting. The command is restricted because the log records deleted message content from protected channels, member names and IDs, and moderation actions.
+
+### Runtime State Files
+
+JohnnyBot writes these alongside the code. They are gitignored and recreated as needed, but back them up if you care about the state they hold:
+
+| File | Contents |
+|---|---|
+| `reminders.json` | Active recurring reminders and their next trigger times |
+| `event_feeds.json` | Feed subscriptions, announcement channels, and posted-event IDs |
+| `event_announce.json` | Per-guild announcement channel configuration |
+| `autoreplies.json` | Autoreply rules |
+| `chaperone_mutes.json` | Members the voice chaperone has muted but not yet unmuted; loaded at startup so a restart does not strand anyone muted |
+| `johnnybot.log` | Rotating log (5 MB, 2 backups) |
 
 ---
 

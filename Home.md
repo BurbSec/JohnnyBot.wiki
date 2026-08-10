@@ -18,9 +18,15 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 - Provides moderators with slash commands to manage members, messages, and post announcements
 - Mass role assignment for efficient user management
 
+### Direct Messages
+- **Anyone who DMs the bot is kicked** from every server they share with it, and the kick is reported to the moderators channel
+- Exempt: users with `MODERATOR_ROLE_NAME`, and anyone the bot DMed in the last 24 hours (so replying to a `/message_dump` archive or `/log_tail` output is safe)
+
 ### Voice Channel Chaperone
 - Monitors voice channels and mutes all members if only one adult and one child are present
-- Sends an alert to the moderators channel
+- Sends a single alert to the moderators channel per incident
+- Lifts the mute automatically once the channel is no longer one adult and one child, when a muted member moves to a safe channel, or when the feature is disabled — outstanding mutes are persisted to `chaperone_mutes.json` so they survive a bot restart
+- Only mutes the bot applied are lifted; a manual moderator mute is never undone
 
 ### Reminder System
 - Set recurring reminders to be sent to specific channels at regular intervals
@@ -29,11 +35,11 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 ### Event Feed Integration
 - Subscribe to calendar (iCal) or RSS feeds (including Meetup.com) and automatically create Discord Scheduled Events
 - Per-feed announcement channel configured when the feed is added
-- Automatic schedule: weekly feed check (Monday 9am), "This Week" preview (Monday 10am), and day-of reminders (daily 10am) — timezone configurable via `BOT_TIMEZONE`
+- Automatic schedule: weekly feed check (Monday 9am), "This Week" preview (Monday 10am), and day-of reminders (Tuesday–Sunday 10am; Monday is skipped because the weekly preview already covers it) — timezone configurable via `BOT_TIMEZONE`
 
 ### Logging and Notifications
 - Logs actions and errors to a rotating log file in the bot directory
-- DM a tail of the log on request
+- Moderators can DM themselves a tail of the log with `/log_tail`
 
 ### Message Archive
 - Allows moderators to dump and archive user messages from specific channels

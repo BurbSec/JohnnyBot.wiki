@@ -23,8 +23,8 @@ Complete documentation for all JohnnyBot commands. Most commands require the mod
 
 | Permission Level | Commands Available | Who Can Use |
 |------------------|-------------------|-------------|
-| **Moderator** | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, event feed add/remove/check, `/voice_chaperone`) | Users with the `MODERATOR_ROLE_NAME` role |
-| **Everyone** | PetBot commands, `/log_tail`, `/list_reminders`, `/autoreply list`, `/dashboard`, `/list_users_without_roles`, `/list_event_feeds` | All server members |
+| **Moderator** | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, event feed add/remove/check, `/voice_chaperone`, `/log_tail`, `/list_users_without_roles`) | Users with the `MODERATOR_ROLE_NAME` role |
+| **Everyone** | PetBot commands, `/list_reminders`, `/autoreply list`, `/dashboard`, `/list_event_feeds` | All server members |
 
 > **Note:** The moderator role name is configured in your `config.py` as `MODERATOR_ROLE_NAME`.
 
@@ -346,7 +346,9 @@ Commands for managing user roles efficiently.
 
 ### `/list_users_without_roles`
 
-**Description:** Lists all users that do not have any server role assigned (excluding bots).
+**Access:** Moderator only.
+
+**Description:** Lists all users that do not have any server role assigned (excluding bots). On very large servers the list is truncated to fit Discord's embed limits, and the footer says how many of the total are shown.
 
 **Parameters:** None
 
@@ -437,6 +439,8 @@ Mass clone or clear permissions for categories, channels, and roles.
 
 **Description:** Clone permissions from a source role to a destination role.
 
+> **Moderation permissions are excluded.** Administrator, `ban_members`, `kick_members`, `manage_roles`, `manage_guild`, `manage_channels`, `manage_messages` and `moderate_members` are never copied — otherwise this command would let a moderator grant permissions they do not hold themselves, since the bot performs the edit. The reply lists which permissions were skipped; grant those manually in Server Settings if you intend to.
+
 **Parameters:**
 - `source_role` *(required)* - Source role to copy permissions from
 - `destination_role` *(required)* - Destination role to copy permissions to
@@ -445,6 +449,8 @@ Mass clone or clear permissions for categories, channels, and roles.
 ```
 /clone_role_permissions source_role:@Moderator destination_role:@Junior-Mod
 ```
+
+In this example the moderation permissions that make `@Moderator` a moderator are *not* transferred; `@Junior-Mod` receives only the everyday permissions.
 
 #### `/clear_role_permissions`
 
@@ -538,10 +544,14 @@ General utility commands for bot management and information.
 
 ### `/log_tail`
 
+**Access:** Moderator only.
+
 **Description:** Sends the last specified number of lines from the bot's log file to the user via DM.
 
+> **Note:** The log records deleted message content from protected channels, member names and IDs, and moderation actions, which is why the command is restricted to moderators.
+
 **Parameters:**
-- `lines` *(required)* - Number of lines to retrieve
+- `lines` *(required)* - Number of lines to retrieve. Discord caps a message at 2000 characters and the output is sent in one block, so roughly 15 lines is the practical maximum per invocation.
 
 **Example:**
 ```
