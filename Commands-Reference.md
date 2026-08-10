@@ -485,14 +485,16 @@ All scheduled jobs use the timezone set by `BOT_TIMEZONE` in `config.py` (defaul
 **Description:** Adds a calendar (iCal) or RSS feed URL. The feed type is auto-detected. Immediately performs an initial check after adding and enables weekly/day-of announcements to the given channel.
 
 **Parameters:**
-- `feed_name` *(required)* - A short name to identify this feed (e.g. "BurbSec")
+- `feed_name` *(required)* - A short name to identify this feed (e.g. "Monthly Meetup")
 - `calendar_url` *(required)* - URL of the iCal or RSS feed
 - `channel` *(required)* - Discord channel to post weekly and day-of event announcements
 
 **Example:**
 ```
-/add_event_feed feed_name:"BurbSec" calendar_url:"https://www.meetup.com/burbsec/events/ical/" channel:#local-events
+/add_event_feed feed_name:"Monthly Meetup" calendar_url:"https://www.meetup.com/your-group/events/ical/" channel:#local-events
 ```
+
+Meetup groups expose an iCal feed at `https://www.meetup.com/<group-slug>/events/ical/`. Any standard iCal or RSS feed works.
 
 ### `/list_event_feeds`
 
@@ -514,7 +516,7 @@ All scheduled jobs use the timezone set by `BOT_TIMEZONE` in `config.py` (defaul
 
 **Example:**
 ```
-/remove_event_feed feed_name:"BurbSec"
+/remove_event_feed feed_name:"Monthly Meetup"
 ```
 
 ### `/check_event_feeds`

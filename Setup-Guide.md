@@ -206,9 +206,11 @@ For production use, consider running the bot as a system service that starts at 
 
 #### Using systemd (Linux):
 
-1. Create a service file:
+Every name and path below is a placeholder — substitute your own.
+
+1. Create a service file (`<service-name>` is whatever you want to call it):
 ```shell
-sudo nano /etc/systemd/system/johnnybot.service
+sudo nano /etc/systemd/system/<service-name>.service
 ```
 
 2. Add the following content:
@@ -219,20 +221,27 @@ After=network.target
 
 [Service]
 Type=simple
-User=your_username
-WorkingDirectory=/path/to/johnnybot
-Environment=DISCORD_BOT_TOKEN=your_token_here
-ExecStart=/usr/bin/python3 bot.py
+User=<user-to-run-as>
+WorkingDirectory=<path-to-the-bot-directory>
+EnvironmentFile=<path-to-the-bot-directory>/.env
+ExecStart=<path-to-python> bot.py
 Restart=always
 
 [Install]
 WantedBy=multi-user.target
 ```
 
+Put the token in the referenced env file rather than an `Environment=` line in the unit — unit files under `/etc/systemd/system` are world-readable by default, so an inline token is readable by every account on the machine:
+
+```shell
+echo 'DISCORD_BOT_TOKEN=<your-token>' > <path-to-the-bot-directory>/.env
+chmod 600 <path-to-the-bot-directory>/.env
+```
+
 3. Enable and start the service:
 ```shell
-sudo systemctl enable johnnybot
-sudo systemctl start johnnybot
+sudo systemctl enable <service-name>
+sudo systemctl start <service-name>
 ```
 
 ## Troubleshooting
