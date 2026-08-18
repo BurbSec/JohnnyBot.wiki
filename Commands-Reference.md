@@ -1,6 +1,6 @@
 # Commands Reference
 
-Complete documentation for all JohnnyBot commands. Most commands require the moderator role; exceptions are noted below.
+Complete documentation for all JohnnyBot commands. Most commands require the Manage Messages permission; exceptions are noted below.
 
 ## Navigation
 - **[← Back to Home](Home)** 
@@ -16,17 +16,19 @@ Complete documentation for all JohnnyBot commands. Most commands require the mod
 6. [Role Management Commands](#role-management-commands)
 7. [Permission Management Commands](#permission-management-commands)
 8. [Event Feed Commands](#event-feed-commands)
-9. [Utility Commands](#utility-commands)
-10. [PetBot Commands](#petbot-commands)
+9. [Server Backup Commands](#server-backup-commands)
+10. [Utility Commands](#utility-commands)
+11. [PetBot Commands](#petbot-commands)
 
 ## Permission Requirements
 
 | Permission Level | Commands Available | Who Can Use |
 |------------------|-------------------|-------------|
-| **Moderator** | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, event feed add/remove/check, `/voice_chaperone`, `/log_tail`, `/list_users_without_roles`) | Users with the `MODERATOR_ROLE_NAME` role |
+| **Moderator** (Manage Messages) | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, event feed add/remove/check, `/voice_chaperone`, `/log_tail`, `/list_users_without_roles`) | Anyone with the **Manage Messages** permission — the permission that lets someone delete other people's messages |
+| **Admin** (Administrator) | `/server_backup`, `/server_restore`, `/auto_backup` | Anyone with the **Administrator** permission |
 | **Everyone** | PetBot commands, `/list_reminders`, `/autoreply list`, `/dashboard`, `/list_event_feeds` | All server members |
 
-> **Note:** The moderator role name is configured in your `config.py` as `MODERATOR_ROLE_NAME`.
+> **Note:** Access is based on the Discord permission itself, not a role name — there's nothing to create or configure. Any role (or combination of roles) that grants a member Manage Messages or Administrator qualifies automatically, on any server the bot joins.
 
 ---
 
@@ -540,6 +542,56 @@ Meetup groups expose an iCal feed at `https://www.meetup.com/<group-slug>/events
 
 ---
 
+## Server Backup Commands
+
+**Access:** Administrator only — stricter than the Manage Messages gate on other moderation commands, since these can rewrite the server's entire structure.
+
+Backs up and restores server *structure* — roles, categories, channels, permission overwrites, and emoji. It does **not** back up message history, member role assignments for people not currently in the server, invites, audit logs, or boost state; none of those are restorable via Discord's API, and a backup that implied otherwise would be misleading.
+
+### `/server_backup`
+
+**Description:** Serializes the current server's roles, categories, channels, permission overwrites, and emoji into a JSON file and DMs it to you. If the bot can't DM you (privacy settings), the file path on the bot host is reported instead.
+
+**Parameters:** None
+
+**Example:**
+```
+/server_backup
+```
+
+### `/server_restore`
+
+**Description:** Restores server structure from a `/server_backup` JSON file.
+
+1. Shows a preview: what will be created, what will be updated, and (if the backup is from a different server) a loud warning that this is a cross-server clone.
+2. Requires an explicit **Confirm** button click from the same person who ran the command before anything changes.
+3. Automatically takes a safety snapshot of the *current* state first and DMs it to you — but restore only creates and updates, it never deletes, so that snapshot can restore names/permissions/overwrites afterward but can't remove anything the restore newly created.
+4. Matches existing roles/categories/channels by name, so running it twice updates in place instead of duplicating everything.
+5. Never touches a role (or overwrite targeting a role) that is Administrator, managed (bot/booster roles), above the bot's own role, or already carries moderation permissions — and strips moderation-level permission bits from anything it does create or edit. A hand-edited backup file can't be used to grant a role Administrator or ban/kick permissions through this command.
+
+**Parameters:**
+- `backup_file` *(required)* - The `.json` file produced by `/server_backup`
+
+**Example:**
+```
+/server_restore backup_file:<attach the .json file>
+```
+
+### `/auto_backup`
+
+**Description:** Enables or disables automatic backups on a recurring interval for this server. A new backup is only actually created — and posted to the moderators channel — when the server's structure has changed since the last one, so it won't spam the channel with identical backups.
+
+**Parameters:**
+- `enabled` *(required)* - `True` to enable, `False` to disable
+- `interval_hours` *(optional)* - Hours between checks (default 24, 1–720 range). Only used when enabling.
+
+**Example:**
+```
+/auto_backup enabled:True interval_hours:24
+```
+
+---
+
 ## Utility Commands
 
 General utility commands for bot management and information.
@@ -565,6 +617,8 @@ General utility commands for bot management and information.
 Update checking has no slash command — it's controlled entirely by `config.py`. With `UPDATE_CHECKING_ENABLED`, the bot checks the GitHub repository daily and notifies moderators when updates are available.
 
 If `AUTO_UPDATE_ENABLED` is also set, the bot goes further: updates whose CI checks passed and which don't modify `config_example.py` are pulled automatically (`git pull --ff-only`, plus `pip install` if `requirements.txt` changed) and the bot restarts itself, announcing the update in the moderators channel. Updates that touch `config_example.py`, lack green CI, or fail to pull fall back to a manual-update notification.
+
+Notifications show a git tag (e.g. `v1.0.0`) as the version label whenever the relevant commit is tagged on GitHub, falling back to a short commit SHA otherwise. This is display-only — whether an update exists is still decided by comparing commits directly, so an untagged commit is never missed or skipped.
 
 ### `/dashboard`
 
@@ -635,7 +689,7 @@ Fun interaction commands available to all users (not just moderators).
    - Use consistent formatting for better results
 
 3. **Permission Considerations:**
-   - Most commands require the moderator role
+   - Most commands require the Manage Messages permission; server backup/restore require Administrator
    - The bot cannot manage roles higher than its own
    - Some Discord limitations apply to permission management
 

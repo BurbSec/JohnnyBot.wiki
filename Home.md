@@ -10,7 +10,7 @@ Welcome to the JohnnyBot wiki! JohnnyBot does all of the stuff Discord bizarrely
 
 ## What is JohnnyBot?
 
-JohnnyBot provides features such as automatic role assignment, message deletion, and user management to ensure a smooth server experience. Most commands are limited to users with the MODERATOR_ROLE_NAME, however the PetBot commands can be leveraged by all users.
+JohnnyBot provides features such as automatic role assignment, message deletion, and user management to ensure a smooth server experience. Most commands require the **Manage Messages** permission — no role to create or name, so it works on any server the bot joins with zero setup. Server backup/restore commands require the stricter **Administrator** permission. PetBot commands can be leveraged by all users.
 
 ## Key Features
 
@@ -18,9 +18,15 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 - Provides moderators with slash commands to manage members, messages, and post announcements
 - Mass role assignment for efficient user management
 
+### Server Backup & Restore
+- `/server_backup` snapshots roles, categories, channels, permission overwrites, and emoji to a JSON file DMed to you
+- `/server_restore` replays a backup with a preview, an explicit confirm step, and an automatic pre-restore safety snapshot — matches existing objects by name so it's safe to run more than once
+- `/auto_backup` runs backups on an interval, but only actually creates one when the server's structure changed since the last one
+- Requires Administrator; never touches Administrator/managed/above-hierarchy roles or grants moderation-level permissions, even from a hand-edited backup file
+
 ### Direct Messages
 - **Anyone who DMs the bot is kicked** from every server they share with it, and the kick is reported to the moderators channel
-- Exempt: users with `MODERATOR_ROLE_NAME`, and anyone the bot DMed in the last 24 hours (so replying to a `/message_dump` archive or `/log_tail` output is safe)
+- Exempt: users with the **Manage Messages** permission, and anyone the bot DMed in the last 24 hours (so replying to a `/message_dump` archive or `/log_tail` output is safe)
 
 ### Voice Channel Chaperone
 - Monitors voice channels and mutes all members if only one adult and one child are present

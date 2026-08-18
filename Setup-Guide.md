@@ -102,13 +102,18 @@ JohnnyBot requires specific Discord permissions to function properly. When creat
 | **Embed Links** | Rich embed messages (event notifications) |
 | **Attach Files** | Log file attachments |
 | **Kick Members** | `/kick`, `/kick_role`, and the automatic DM kick (see below) |
+| **Manage Roles** | `/server_restore`, role management, permission cloning commands |
+| **Manage Channels** | `/server_restore`, permission cloning commands |
+| **Manage Emojis and Stickers** | `/server_restore` (recreating custom emoji) |
+
+> **Note on the two different "permission" checks:** the table above is what the *bot's own role* needs (set once, when you invite it). Separately, most commands check whether the *person running the command* has the Manage Messages permission (or Administrator for `/server_backup`, `/server_restore`, `/auto_backup`) — see [Commands Reference](Commands-Reference#permission-requirements). There's no role name to configure for either check.
 
 ### Before You Deploy: the DM Policy
 
 **Anyone who sends the bot a direct message is kicked** from every server they share with it, and the kick is posted to the moderators channel. This is always on and has no config toggle.
 
 Exempt from the kick:
-- Users with `MODERATOR_ROLE_NAME`
+- Users with the **Manage Messages** permission
 - Anyone the bot DMed in the last 24 hours, so replying to a `/message_dump` archive or `/log_tail` output is safe
 
 Make sure your members know this before you invite the bot, and confirm the bot's role sits high enough in the hierarchy to kick the members you expect it to — a kick it cannot perform is logged as an error and reported, not silently ignored.
@@ -123,7 +128,7 @@ Make sure your members know this before you invite the bot, and confirm the bot'
 
 ### Important Notes
 
-- The bot does **NOT** require Administrator permissions
+- The bot's own role does **NOT** need Administrator — grant it the specific permissions in the table above instead. (Separately, the *user* running `/server_backup`, `/server_restore`, or `/auto_backup` does need Administrator — that's a command-access check, not a bot-invite permission.)
 - Ensure the bot's role is positioned high enough in the role hierarchy to manage the roles and channels it needs to work with
 - For permission cloning commands, the bot cannot clone permissions to/from roles higher than its own highest role
 
@@ -141,16 +146,16 @@ Then modify the constants in `config.py` according to your server's setup:
 
 ```python
 # Required Configuration
-MODERATOR_ROLE_NAME = 'Moderators'  # Name of the moderator role
 PROTECTED_CHANNELS = {'announcements', 'rules'}  # Read-only channels
 MODERATORS_CHANNEL_NAME = 'moderators_only'  # Channel for bot notifications
 ```
+
+There's no moderator role to name — command access and the exemptions above are based on the Discord Manage Messages / Administrator permissions directly, so a fresh server with no custom roles works out of the box as long as the members who should have mod access hold one of those permissions.
 
 ### Configuration Options
 
 | Setting | Description | Example |
 |---------|-------------|---------|
-| `MODERATOR_ROLE_NAME` | Name of the moderator role. Necessary for mods to use bot commands | `'Moderators'` |
 | `PROTECTED_CHANNELS` | Set of channels you wish to force to read-only when Discord requires them not to be | `{'announcements', 'rules'}` |
 | `MODERATORS_CHANNEL_NAME` | Name of the moderators chat channel for bot notifications | `'moderators_only'` |
 | `VOICE_CHAPERONE_ENABLED` | Default state of the voice chaperone functionality | `True` |
@@ -257,10 +262,10 @@ sudo systemctl start <service-name>
 #### Permission Errors
 - Verify the bot has all required permissions listed above
 - Check that the bot's role is above the roles it needs to manage
-- Ensure the moderator role name in your `config.py` matches your server's role
+- If the bot replies "I don't have the Discord server permissions needed to do that", grant it the missing permission from the table above and retry — it always responds rather than failing silently
 
 #### Commands Not Working
-- Verify you have the moderator role (most commands are restricted)
+- Verify you have the **Manage Messages** permission (Administrator for `/server_backup`, `/server_restore`, `/auto_backup`) — most commands are restricted
 - Check that slash commands are enabled in your server
 - Try restarting the bot to refresh command registration
 
