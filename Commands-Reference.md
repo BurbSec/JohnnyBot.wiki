@@ -1,6 +1,6 @@
 # Commands Reference
 
-Complete documentation for all JohnnyBot commands. Most commands require the Manage Messages permission; exceptions are noted below.
+Complete documentation for all JohnnyBot commands. Most commands require the Manage Messages permission; exceptions are noted below. Every command requires a server — none can be invoked in a DM.
 
 ## Navigation
 - **[← Back to Home](Home)** 
@@ -29,6 +29,10 @@ Complete documentation for all JohnnyBot commands. Most commands require the Man
 | **Everyone** | PetBot commands, `/list_reminders`, `/autoreply list`, `/dashboard`, `/list_event_feeds` | All server members |
 
 > **Note:** Access is based on the Discord permission itself, not a role name — there's nothing to create or configure. Any role (or combination of roles) that grants a member Manage Messages or Administrator qualifies automatically, on any server the bot joins.
+>
+> The check is resolved **guild-wide**: a permission granted only through a channel-specific overwrite (e.g. "let this person manage messages in #support") does not count. This is deliberate — it keeps a narrow, single-channel grant from turning into server-wide moderator access to every command here.
+>
+> All commands require a server context. None can be invoked in a DM.
 
 ---
 
@@ -93,7 +97,7 @@ Commands for managing server members and enforcing rules.
 
 ### `/voice_chaperone`
 
-**Description:** Enable or disable the voice channel chaperone functionality.
+**Description:** Enable or disable the voice channel chaperone functionality. Disabling it immediately releases any mutes it currently has in place, rather than leaving affected members muted until they next change voice channels.
 
 **Parameters:**
 - `enabled` *(required)* - `True` to enable, `False` to disable voice chaperone
@@ -107,6 +111,8 @@ Commands for managing server members and enforcing rules.
 
 **Description:** Kicks up to 64 members from the server (Discord API limit).
 
+> **Note:** You cannot kick a member whose highest role is at or above your own (the server owner is exempt from this and can kick anyone the bot can). This is checked in addition to the existing rule that the bot cannot kick anyone at or above *its own* highest role — both must hold for a kick to proceed.
+
 **Parameters:**
 - `members` *(required)* - Members to kick (separate multiple users with spaces)
 - `reason` *(optional)* - Reason for the kick
@@ -119,6 +125,8 @@ Commands for managing server members and enforcing rules.
 ### `/kick_role`
 
 **Description:** Kicks up to 64 members with a specified role from the server (Discord API limit).
+
+> **Note:** The same role-hierarchy rule as `/kick` applies per member — anyone at or above your own highest role is skipped, and you can never kick yourself this way even if you hold the target role.
 
 **Parameters:**
 - `role` *(required)* - Role whose members to kick
@@ -135,7 +143,7 @@ Commands for managing server members and enforcing rules.
 
 **Parameters:**
 - `member` *(required)* - Member to timeout
-- `duration` *(required)* - Timeout duration in seconds
+- `duration` *(required)* - Timeout duration in seconds (1 second to 28 days / 2,419,200 seconds — Discord's own cap; Discord's client rejects anything outside that range before the command can even be run)
 - `reason` *(optional)* - Reason for the timeout
 
 **Example:**
@@ -155,7 +163,7 @@ Commands for managing and cleaning up messages in channels.
 
 **Parameters:**
 - `channel` *(required)* - The channel to purge messages from
-- `limit` *(required)* - Number of messages to delete
+- `limit` *(required)* - Number of messages to delete (1–1000)
 
 **Example:**
 ```
@@ -164,27 +172,35 @@ Commands for managing and cleaning up messages in channels.
 
 ### `/purge_string`
 
-**Description:** Deletes all messages containing a specific string from a channel.
+**Description:** Deletes messages containing a specific string from a channel.
+
+> **Note:** `limit` controls how many *recent* messages are scanned for the string, not how many are deleted. Earlier versions of this command scanned only the last 100 messages regardless of what you asked for, and silently reported "Deleted 0 message(s)" if the match was further back — that's fixed; the scan depth is now explicit and defaults to 1000.
 
 **Parameters:**
 - `channel` *(required)* - The channel to purge messages from
 - `search_string` *(required)* - String to search for in messages
+- `limit` *(optional)* - How many recent messages to scan (1–10,000, default 1000)
 
 **Example:**
 ```
 /purge_string channel:#general search_string:"spam"
+/purge_string channel:#general search_string:"spam" limit:5000
 ```
 
 ### `/purge_webhooks`
 
-**Description:** Deletes all messages sent by webhooks or apps from a channel.
+**Description:** Deletes messages sent by webhooks or apps from a channel.
+
+> **Note:** `limit` is the scan depth, not the delete count — see `/purge_string` above for why this matters.
 
 **Parameters:**
 - `channel` *(required)* - The channel to purge messages from
+- `limit` *(optional)* - How many recent messages to scan (1–10,000, default 1000)
 
 **Example:**
 ```
 /purge_webhooks channel:#general
+/purge_webhooks channel:#general limit:5000
 ```
 
 ### `/botsay`
@@ -210,7 +226,7 @@ Commands for managing and cleaning up messages in channels.
 - `user` *(required)* - User whose messages to dump
 - `channel` *(required)* - Channel to dump messages from
 - `start_date` *(required)* - Start date in YYYY-MM-DD format (e.g., 2025-01-01)
-- `limit` *(optional)* - Maximum number of messages to fetch (default: 1000)
+- `limit` *(optional)* - Maximum number of messages to fetch (1–100,000, default: 1000)
 
 **Features:**
 - Retrieves messages with proper pagination
@@ -476,8 +492,9 @@ Feeds are checked weekly (Monday 9am) and on-demand. Events in the next 30 days 
 
 Adding a feed also enables automatic event announcements to the channel you choose — no separate setup command needed:
 
-- **Weekly preview** — every Monday at 10am, the bot posts "This Week" embeds for the server's Discord Scheduled Events starting that week
-- **Day-of reminders** — every day at 10am, the bot posts "Today" embeds for events starting that day
+- **Weekly preview** — every Monday at 10am, the bot posts one message per event starting that week, headed "📢 This Week"
+- **Day-of reminders** — every day at 10am, the bot posts one message per event starting that day, headed "📢 Today"
+- Each message is the heading followed by the event's Discord URL; Discord auto-unfurls that URL into its own native event card (date, time, location, RSVP), so no custom embed is sent alongside it
 - Announcements read the guild's Discord Scheduled Events directly, so manually created events are announced too
 
 All scheduled jobs use the timezone set by `BOT_TIMEZONE` in `config.py` (default `America/Chicago`). Feed subscriptions persist across bot restarts in `event_feeds.json`; the announcement channel persists in `event_announce.json`.
@@ -523,7 +540,7 @@ Meetup groups expose an iCal feed at `https://www.meetup.com/<group-slug>/events
 
 ### `/check_event_feeds`
 
-**Description:** Manually check all event feeds for new events now. Reports how many feeds were checked, events found, and any errors.
+**Description:** Manually check this server's event feeds for new events now. Reports how many feeds were checked, events found, and any errors. On a bot that serves more than one server, this only checks and acts on the server you run it in — it never touches another server's feeds or creates events there.
 
 **Parameters:** None
 
@@ -534,11 +551,12 @@ Meetup groups expose an iCal feed at `https://www.meetup.com/<group-slug>/events
 
 ### How Feed Checking Works
 
-1. **iCal feeds** — Parsed directly for `VEVENT` components with dates, locations, descriptions, and URLs
+1. **iCal feeds** — Parsed directly for `VEVENT` components with dates, locations, descriptions, and URLs. An event's end time comes from `DTEND` if present, or is computed from `DURATION` if that's what the feed provides instead — both are valid per the iCal spec, and a feed that only sets `DURATION` no longer gets truncated to a flat one-hour event.
 2. **RSS feeds** — Each RSS `<item>` link is followed; the page is scraped for `<script type="application/ld+json">` containing a `@type: "Event"` object (schema.org); this provides accurate start/end dates, locations, and descriptions
 3. **30-day filter** — Only events starting within the next 30 days are processed
 4. **Discord Events** — Created as external scheduled events with duplicate detection (same name + start time)
 5. **Persistence** — `posted_events` UIDs are tracked to avoid re-posting; feed configs saved to `event_feeds.json`
+6. **Fetch safety** — Feed URLs (and the event-page URLs found inside RSS feeds) are checked before fetching: only `http(s)://` is accepted, and a URL that resolves to a private, loopback, or link-local address is refused. Every response is size-capped, so a misbehaving or malicious feed can't exhaust memory or reach internal services.
 
 ---
 
@@ -605,7 +623,7 @@ General utility commands for bot management and information.
 > **Note:** The log records deleted message content from protected channels, member names and IDs, and moderation actions, which is why the command is restricted to moderators.
 
 **Parameters:**
-- `lines` *(required)* - Number of lines to retrieve. Discord caps a message at 2000 characters and the output is sent in one block, so roughly 15 lines is the practical maximum per invocation.
+- `lines` *(required)* - Number of lines to retrieve (1–200). That upper bound is enforced before the command can even run; in practice you'll rarely reach it, since Discord caps a message at 2000 characters and the output is sent in one block — roughly 15 lines is the practical maximum per invocation regardless of what you request.
 
 **Example:**
 ```
@@ -622,7 +640,7 @@ Notifications show a git tag (e.g. `v1.0.0`) as the version label whenever the r
 
 ### `/dashboard`
 
-**Description:** Display a dashboard of all available commands grouped by category. Posts the dashboard to the current channel for all users to see.
+**Description:** Display a dashboard of all available commands grouped by category. Posts the dashboard to the current channel for all users to see. The full listing exceeds Discord's 2000-character message limit, so it's posted as two or more consecutive messages, split cleanly between categories.
 
 **Parameters:** None
 

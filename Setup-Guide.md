@@ -20,7 +20,7 @@ This guide will walk you through installing, configuring, and running JohnnyBot 
 
 Before you begin, ensure you have:
 
-- **Python 3.11 or higher** (tested on 3.11 and 3.12 in CI)
+- **Python 3.11 or higher** — tested on 3.11, 3.12, 3.13, and 3.14 in CI
 - **Git** for cloning the repository
 - **A Discord server** where you have administrative permissions
 
@@ -299,6 +299,17 @@ JohnnyBot writes these alongside the code. They are gitignored and recreated as 
 | `autoreplies.json` | Autoreply rules |
 | `chaperone_mutes.json` | Members the voice chaperone has muted but not yet unmuted; loaded at startup so a restart does not strand anyone muted |
 | `johnnybot.log` | Rotating log (5 MB, 2 backups) |
+
+### Upgrade Notes
+
+**If you're upgrading from a version older than the September 2026 fix release,** a bug in event-time handling meant any Discord Event created from a feed entry with a floating local time (no explicit `Z` or `TZID`) or an all-day date was created hours off, or on the wrong day. The fix does not repair events already created — those events' UIDs are already recorded in `event_feeds.json`, so the normal weekly check skips them, and the corrected time will never match the old one closely enough to be treated as the same event.
+
+To clean up existing mistimed events after upgrading:
+
+1. Run `/check_event_feeds` once. This runs a full reconciliation pass that ignores the posted-event history and creates a fresh, correctly-timed Discord Event for anything in the next 30 days.
+2. Open your server's Events tab and manually delete the old, mistimed duplicates it left behind.
+
+This is a one-time cleanup; new events created going forward are unaffected.
 
 ---
 

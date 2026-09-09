@@ -27,6 +27,7 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 ### Direct Messages
 - **Anyone who DMs the bot is kicked** from every server they share with it, and the kick is reported to the moderators channel
 - Exempt: users with the **Manage Messages** permission, and anyone the bot DMed in the last 24 hours (so replying to a `/message_dump` archive or `/log_tail` output is safe)
+- Separately, **no slash command can be invoked in a DM** — every command requires a server context, so Discord simply won't offer them there
 
 ### Voice Channel Chaperone
 - Monitors voice channels and mutes all members if only one adult and one child are present
@@ -61,7 +62,9 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 
 ## Requirements
 
-- **Python 3.11+** (tested on 3.11 and 3.12 in CI)
+- **Python 3.11+** — tested on 3.11, 3.12, 3.13, and 3.14 in CI. The
+  bot's dependencies technically allow 3.10, but 3.10 reaches
+  end-of-life in October 2026, so 3.11 is the supported floor.
 - All modules in [`requirements.txt`](../requirements.txt)
 
 ## Getting Started
@@ -72,24 +75,18 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 
 ## Concurrency Model
 
-**Important:** The bot uses both asyncio and threading for different purposes. **DO NOT CHANGE THIS:**
+**Important:** The bot is asyncio-first, with threading used narrowly for state a background scheduler job can touch outside the event loop. **DO NOT CHANGE THIS:**
 
 ### asyncio is used for:
 - All Discord API interactions (primary event loop)
-- Background tasks (like reminder checking)
-- Command handling
-- Network operations
+- Recurring work — feed checks, event announcements, reminders, auto-backups, update checks — which run as jobs on a single shared `AsyncIOScheduler`, not as separate threads
+- Command handling and network operations
+- Blocking file writes are pushed off the loop with `asyncio.to_thread` rather than made synchronous inline
 
 ### threading is used for:
-- Synchronous operations that cannot be made async (like file I/O)
-- Thread-safe caching of Discord objects
-- Synchronization primitives (locks) for shared resources
+- `threading.Lock()` guarding a small number of dicts written from more than one place (autoreply rules, auto-backup configs, per-feed state) — not a general-purpose cache
 
-This hybrid approach allows the bot to:
-1. Handle Discord async API efficiently
-2. Perform blocking operations without stalling the event loop
-3. Maintain thread safety for shared resources
-4. Scale well under load
+This keeps the bot to one event loop with no background threads of its own, while still protecting the handful of dicts that scheduler jobs and command handlers can touch concurrently.
 
 ## Contributing
 
