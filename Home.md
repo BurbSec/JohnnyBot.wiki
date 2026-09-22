@@ -6,6 +6,7 @@ Welcome to the JohnnyBot wiki! JohnnyBot does all of the stuff Discord bizarrely
 
 - **[Setup Guide](Setup-Guide)** - Installation, configuration, and getting started
 - **[Commands Reference](Commands-Reference)** - Complete command documentation
+- **[Safety Systems](Safety-Systems)** - Raid protection, anti-nuke, and spam filtering in depth
 - **[GitHub Repository](https://github.com/burbsec/johnnybot)** - Source code and issues
 
 ## What is JohnnyBot?
@@ -23,6 +24,25 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 - `/server_restore` replays a backup with a preview, an explicit confirm step, and an automatic pre-restore safety snapshot — matches existing objects by name so it's safe to run more than once
 - `/auto_backup` runs backups on an interval, but only actually creates one when the server's structure changed since the last one
 - Requires Administrator; never touches Administrator/managed/above-hierarchy roles or grants moderation-level permissions, even from a hand-edited backup file
+
+### Raid Protection
+- A burst of joins (default 6 in 30 seconds) pauses invites and member-to-member DMs and alerts moderators
+- Uses Discord's own **incident actions**, which expire on their own — no timer to survive, and a bot restart mid-raid changes nothing
+- The alert includes an **avatar-cluster breakdown** ("12 of 14 share one image"), since bulk-created raid accounts reuse profile pictures — that's what separates a raid from a legitimate surge of arrivals
+- `/raid recent_joins` and `/raid kick_recent` (dry run by default) for review and cleanup; `/raid lockdown` for manual control
+
+### Anti-Nuke Protection
+- Watches the audit log for a **compromised moderator account or rogue integration** — the case the bot's own commands can't see, because the attacker acts directly against the Discord API
+- Triggers on a destructive burst (channel/role deletes, kicks, bans, webhook creation), a member prune, or any grant of a dangerous permission
+- Strips the offending account's roles **and reverts the permission change itself** — neutralizing the actor while leaving the alt account holding administrator would mean the attack still succeeded
+- Reversible by design: a moderator restores the account with `/assign_role` in seconds if it's a false alarm. Deliberately not a kick
+
+### Message Spam Protection
+- Catches what a raid does once inside: the same link blasted across several channels, and mass pings
+- Link detection is **behavioral, not a domain blocklist** — scam domains burn within days, so a list is stale before it ships, while the cross-posting pattern holds whatever the domain is
+- Deletes every copy, times the offender out, or kicks them if the account is under two days old
+
+See **[Safety Systems](Safety-Systems)** for detection details, thresholds, tuning guidance, and the bot permissions these need.
 
 ### Direct Messages
 - **Anyone who DMs the bot is kicked** from every server they share with it, and the kick is reported to the moderators channel

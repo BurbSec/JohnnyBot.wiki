@@ -5,6 +5,7 @@ This guide will walk you through installing, configuring, and running JohnnyBot 
 ## Navigation
 - **[← Back to Home](Home)** 
 - **[Commands Reference →](Commands-Reference)**
+- **[Safety Systems](Safety-Systems)**
 
 ## Table of Contents
 
@@ -82,14 +83,18 @@ JohnnyBot requires specific Discord permissions to function properly. When creat
 
 | Permission | Required For |
 |------------|--------------|
-| **Manage Server** | Server management features |
-| **Manage Roles** | Role permission cloning and voice channel safety features |
+| **Manage Server** | Server management features; **pausing invites/DMs during a raid lockdown** |
+| **Manage Roles** | Role permission cloning, voice channel safety features, **stripping a compromised account's roles (anti-nuke)** |
 | **Manage Channels** | Channel permission cloning and management |
-| **Kick Members** | `/kick` command |
+| **Kick Members** | `/kick`, `/raid kick_recent`, **kicking new-account spammers** |
 | **Manage Nicknames** | Voice channel safety (muting members) |
 | **Manage Events** | Creating Discord events from calendar feeds |
 | **View Channels** | Access and monitor channels |
-| **Moderate Members** | `/timeout` command |
+| **Moderate Members** | `/timeout` command, **timing out spam offenders** |
+
+> **If you're upgrading an existing install,** check that the bot's role has **Manage Server**, **Moderate Members**, and **Kick Members** — the safety systems need them to act. Detection still works without them and you'll still get alerts, but the response is reported as blocked rather than applied. See [Safety Systems](Safety-Systems#required-bot-permissions).
+>
+> The bot also cannot act on anyone whose highest role is at or above its own. This matters most for anti-nuke, where a compromised **Administrator** typically outranks the bot — the alert says so explicitly when that happens. Position the bot's role accordingly; it can never outrank the server owner.
 
 ### Text Permissions
 
@@ -165,6 +170,34 @@ There's no moderator role to name — command access and the exemptions above ar
 | `UPDATE_CHECK_REPO_URL` | Repo to check for updates | `"https://github.com/BurbSec/JohnnyBot"` |
 | `AUTO_UPDATE_ENABLED` | When `True`, the bot automatically pulls updates that passed CI and don't change `config_example.py`, then restarts itself. Requires running from a git checkout | `False` |
 | `BOT_TIMEZONE` | Timezone for scheduled jobs and event announcements | `'America/Chicago'` |
+
+### Safety System Options
+
+The three automatic protection systems are enabled by default. Full explanations of what each value does — and guidance on sizing the thresholds against your own server — are on the **[Safety Systems](Safety-Systems#configuration-reference)** page.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `RAID_PROTECTION_ENABLED` | `True` | Join-burst detection and automatic lockdown |
+| `RAID_JOIN_THRESHOLD` | `6` | Joins within the window that trigger it |
+| `RAID_JOIN_WINDOW_SECONDS` | `30` | The sliding detection window |
+| `RAID_LOCKDOWN_MINUTES` | `60` | How long invites/DMs stay paused |
+| `RAID_NEW_ACCOUNT_HOURS` | `24` | Accounts younger than this are flagged in review/kick |
+| `RAID_AVATAR_CLUSTERING_ENABLED` | `True` | Group joiners by identical profile picture |
+| `RAID_AVATAR_SCAN_LIMIT` | `50` | Skip the avatar scan past this many members |
+| `RAID_AVATAR_CACHE_TTL` | `300` | Seconds to reuse a hashed avatar |
+| `ANTI_NUKE_ENABLED` | `True` | Audit-log monitoring for a compromised account |
+| `ANTI_NUKE_THRESHOLD` | `3` | Destructive actions by one actor that trigger it |
+| `ANTI_NUKE_WINDOW_SECONDS` | `60` | The window they must fall inside |
+| `ANTI_NUKE_ACTION` | `'strip_roles'` | `'strip_roles'` to neutralize the actor, or `'alert'` to only notify |
+| `SPAM_PROTECTION_ENABLED` | `True` | Cross-channel link spam and mention filtering |
+| `SPAM_CROSSPOST_WINDOW_SECONDS` | `30` | Same link in 2+ channels this fast |
+| `SPAM_MENTION_THRESHOLD` | `3` | Distinct mentions in one message |
+| `SPAM_TIMEOUT_MINUTES` | `10` | Timeout length for an offender |
+| `SPAM_NEW_ACCOUNT_DAYS` | `2` | Younger offenders are kicked rather than timed out |
+
+> **Existing installs keep working without any of these.** Every value is read with a built-in fallback, so a `config.py` written before these features existed runs fine on the defaults above — copy the new block out of `config_example.py` only if you want to change something.
+>
+> `/raid protection`, `/nuke_protection` and `/spam_protection` toggle these at runtime for the current session, which is what you want mid-incident. They don't persist — `config.py` decides again on restart.
 
 
 ### Step 2: Set Environment Variable
@@ -299,6 +332,8 @@ JohnnyBot writes these alongside the code. They are gitignored and recreated as 
 | `autoreplies.json` | Autoreply rules |
 | `chaperone_mutes.json` | Members the voice chaperone has muted but not yet unmuted; loaded at startup so a restart does not strand anyone muted |
 | `johnnybot.log` | Rotating log (5 MB, 2 backups) |
+
+**The safety systems add no state files.** Join-burst, audit-log and spam-tracking windows are in memory and reset on restart, which is harmless for a seconds-wide detector. Raid lockdown state isn't stored locally at all — it lives on the guild via Discord's incident actions and expires on its own, so a restart mid-raid neither strands a lockdown nor loses one.
 
 ### Upgrade Notes
 

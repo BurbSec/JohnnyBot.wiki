@@ -5,26 +5,28 @@ Complete documentation for all JohnnyBot commands. Most commands require the Man
 ## Navigation
 - **[← Back to Home](Home)** 
 - **[← Setup Guide](Setup-Guide)**
+- **[Safety Systems](Safety-Systems)**
 
 ## Table of Contents
 
 1. [Permission Requirements](#permission-requirements)
 2. [Reminder Commands](#reminder-commands)
 3. [Moderation Commands](#moderation-commands)
-4. [Message Management Commands](#message-management-commands)
-5. [Autoreply Commands](#autoreply-commands)
-6. [Role Management Commands](#role-management-commands)
-7. [Permission Management Commands](#permission-management-commands)
-8. [Event Feed Commands](#event-feed-commands)
-9. [Server Backup Commands](#server-backup-commands)
-10. [Utility Commands](#utility-commands)
-11. [PetBot Commands](#petbot-commands)
+4. [Safety & Anti-Raid Commands](#safety--anti-raid-commands)
+5. [Message Management Commands](#message-management-commands)
+6. [Autoreply Commands](#autoreply-commands)
+7. [Role Management Commands](#role-management-commands)
+8. [Permission Management Commands](#permission-management-commands)
+9. [Event Feed Commands](#event-feed-commands)
+10. [Server Backup Commands](#server-backup-commands)
+11. [Utility Commands](#utility-commands)
+12. [PetBot Commands](#petbot-commands)
 
 ## Permission Requirements
 
 | Permission Level | Commands Available | Who Can Use |
 |------------------|-------------------|-------------|
-| **Moderator** (Manage Messages) | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, event feed add/remove/check, `/voice_chaperone`, `/log_tail`, `/list_users_without_roles`) | Anyone with the **Manage Messages** permission — the permission that lets someone delete other people's messages |
+| **Moderator** (Manage Messages) | Most commands (moderation, message management, reminder set/delete, role assignment, permission management, autoreply add/remove/toggle, event feed add/remove/check, `/voice_chaperone`, `/raid` subcommands, `/nuke_protection`, `/spam_protection`, `/log_tail`, `/list_users_without_roles`) | Anyone with the **Manage Messages** permission — the permission that lets someone delete other people's messages |
 | **Admin** (Administrator) | `/server_backup`, `/server_restore`, `/auto_backup` | Anyone with the **Administrator** permission |
 | **Everyone** | PetBot commands, `/list_reminders`, `/autoreply list`, `/dashboard`, `/list_event_feeds` | All server members |
 
@@ -150,6 +152,123 @@ Commands for managing server members and enforcing rules.
 ```
 /timeout member:@user duration:3600 reason:"Inappropriate behavior"
 ```
+
+---
+
+## Safety & Anti-Raid Commands
+
+Runtime controls for the three automatic protection systems. The systems themselves run without being invoked — see **[Safety Systems](Safety-Systems)** for how detection works, what the thresholds mean, and how to tune them.
+
+> **Note:** All of these are Moderator-level (Manage Messages). Moderators are exempt from every automatic protection system, so these commands never act against the person running them.
+>
+> The **toggles do not persist across a restart** — `config.py` sets the value again on startup. Use them to react during an incident; edit `config.py` for a permanent change.
+
+### `/raid status`
+
+**Description:** Shows the current raid-protection configuration, whether a lockdown is active (and until when), and how many joins have landed in the current detection window.
+
+**Parameters:** None
+
+**Example:**
+```
+/raid status
+```
+
+### `/raid protection`
+
+**Description:** Enable or disable automatic join-burst detection. Disabling it also lifts any lockdown currently in progress — turning the system off mid-incident means "stand down", not just "stop watching".
+
+**Parameters:**
+- `enabled` *(required)* - `True` to enable, `False` to disable
+
+**Example:**
+```
+/raid protection enabled:False
+```
+
+### `/raid lockdown`
+
+**Description:** Manually pause — or lift a pause on — server invites and member-to-member DMs, independent of automatic detection. Useful when you can see a raid coming from outside the join-rate signal, or to release a lockdown early.
+
+Uses Discord's own incident actions, so the pause expires on its own even if the bot goes offline.
+
+**Parameters:**
+- `enabled` *(required)* - `True` to lock down, `False` to lift an active lockdown
+- `minutes` *(optional)* - How long to lock down for (1–10080). Defaults to `RAID_LOCKDOWN_MINUTES`
+
+**Examples:**
+```
+/raid lockdown enabled:True minutes:120
+/raid lockdown enabled:False
+```
+
+> Requires the bot to have **Manage Server**. Without it the command reports that it cannot pause invites rather than failing silently.
+
+### `/raid recent_joins`
+
+**Description:** Lists members who joined within the given window, flagging any account younger than `RAID_NEW_ACCOUNT_HOURS`, and follows up with an avatar-cluster breakdown grouping accounts that share an identical profile picture.
+
+The clustering is what distinguishes a raid from a legitimate surge: *"12 of 14 share only 1 distinct avatar"* is coordinated; fourteen distinct avatars is probably a real event.
+
+**Parameters:**
+- `minutes` *(optional)* - How far back to look (1–1440). Default: `30`
+
+**Example:**
+```
+/raid recent_joins minutes:60
+```
+
+> The cluster analysis arrives as a second message, because the combined output can exceed Discord's 2000-character limit on a large raid.
+
+### `/raid kick_recent`
+
+**Description:** Kicks recently-joined members whose accounts are also flagged as new (younger than `RAID_NEW_ACCOUNT_HOURS`).
+
+**Defaults to a dry run.** The first invocation shows you exactly who would be removed and changes nothing; you must re-run with `dry_run:False` to actually kick. A real moderator can have joined five minutes ago too, which is why this never fires blind.
+
+**Always excluded:** moderators (anyone with Manage Messages), the server owner, the bot itself, and anyone whose highest role is at or above your own.
+
+**Parameters:**
+- `minutes` *(required)* - How far back to look for joins (1–1440)
+- `dry_run` *(optional)* - Preview without kicking. Default: `True`
+
+**Examples:**
+```
+/raid kick_recent minutes:30
+/raid kick_recent minutes:30 dry_run:False
+```
+
+> Requires the bot to have **Kick Members**.
+
+### `/nuke_protection`
+
+**Description:** Enable or disable anti-nuke monitoring — the audit-log watcher that catches a compromised moderator account, a member prune, or a permission escalation.
+
+The response mode itself (`strip_roles` vs `alert`) is set in `config.py`, not here; the command reports which mode is currently active.
+
+**Parameters:**
+- `enabled` *(required)* - `True` to enable, `False` to disable
+
+**Example:**
+```
+/nuke_protection enabled:True
+```
+
+> Requires the bot to have **Manage Roles** to strip a compromised account's roles or revert a permission grant. Note the bot can never act on someone whose highest role outranks its own — which frequently includes Administrators. The alert says so explicitly when that happens.
+
+### `/spam_protection`
+
+**Description:** Enable or disable message spam protection: cross-channel link spam and mass-mention filtering.
+
+**Parameters:**
+- `enabled` *(required)* - `True` to enable, `False` to disable
+
+**Example:**
+```
+/spam_protection enabled:False
+```
+
+> Requires **Moderate Members** (timeouts) and **Kick Members** (new-account offenders).
 
 ---
 
