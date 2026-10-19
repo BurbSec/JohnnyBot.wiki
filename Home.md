@@ -18,6 +18,7 @@ JohnnyBot provides features such as automatic role assignment, message deletion,
 ### Command-based Moderation
 - Provides moderators with slash commands to manage members, messages, and post announcements
 - Mass role assignment for efficient user management
+- `/message_dump` DMs a user's messages as a zip; `/media_dump` zips a channel's images, video and audio for a date range and DMs you a temporary download link (the built-in server shuts itself down after 15 minutes)
 
 ### Server Backup & Restore
 - `/server_backup` snapshots roles, categories, channels, permission overwrites, and emoji to a JSON file DMed to you
@@ -46,7 +47,7 @@ See **[Safety Systems](Safety-Systems)** for detection details, thresholds, tuni
 
 ### Direct Messages
 - **Anyone who DMs the bot is kicked** from every server they share with it, and the kick is reported to the moderators channel
-- Exempt: users with the **Manage Messages** permission, and anyone the bot DMed in the last 24 hours (so replying to a `/message_dump` archive or `/log_tail` output is safe)
+- Exempt: users with the **Manage Messages** permission, and anyone the bot DMed in the last 24 hours (so replying to a `/message_dump` archive, `/media_dump` link or `/log_tail` output is safe)
 - Separately, **no slash command can be invoked in a DM** — every command requires a server context, so Discord simply won't offer them there
 
 ### Voice Channel Chaperone

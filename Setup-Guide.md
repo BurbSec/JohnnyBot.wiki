@@ -119,7 +119,7 @@ JohnnyBot requires specific Discord permissions to function properly. When creat
 
 Exempt from the kick:
 - Users with the **Manage Messages** permission
-- Anyone the bot DMed in the last 24 hours, so replying to a `/message_dump` archive or `/log_tail` output is safe
+- Anyone the bot DMed in the last 24 hours, so replying to a `/message_dump` archive, `/media_dump` link or `/log_tail` output is safe
 
 Make sure your members know this before you invite the bot, and confirm the bot's role sits high enough in the hierarchy to kick the members you expect it to — a kick it cannot perform is logged as an error and reported, not silently ignored.
 
@@ -194,6 +194,21 @@ The three automatic protection systems are enabled by default. Full explanations
 | `SPAM_MENTION_THRESHOLD` | `3` | Distinct mentions in one message |
 | `SPAM_TIMEOUT_MINUTES` | `10` | Timeout length for an offender |
 | `SPAM_NEW_ACCOUNT_DAYS` | `2` | Younger offenders are kicked rather than timed out |
+
+### Media Dump Options
+
+`/media_dump` needs no configuration — it works out its own address and picks an uncommon port. These settings only change the defaults, and like the safety options they fall back to built-in values if absent from your `config.py`.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `MEDIA_DUMP_PORT` | `48731` | Port the temporary download server listens on |
+| `MEDIA_DUMP_HOST` | `'0.0.0.0'` | Interface the server binds |
+| `MEDIA_DUMP_BASE_URL` | `''` | Override the generated link base, e.g. `https://bot.example.com` for a reverse proxy or DNS name. Empty means `http://<public IP>:<port>` |
+| `MEDIA_DUMP_LINK_MINUTES` | `15` | How long a link lives; the server shuts down and the archive is deleted after this |
+| `MEDIA_DUMP_MAX_FILE_MB` | `100` | Skip single files larger than this |
+| `MEDIA_DUMP_MAX_TOTAL_MB` | `1024` | Stop adding files once the archive reaches this size |
+
+**Network requirement:** the port must be reachable from your moderators' browsers — open it in your firewall and forward it if the bot is behind a router. The bot looks up its public IP via `api.ipify.org` (that service sees only the IP it already sees), and falls back to the machine's local address, which works for LAN-only access. Links are plain HTTP; the long random token in the URL is the only credential.
 
 > **Existing installs keep working without any of these.** Every value is read with a built-in fallback, so a `config.py` written before these features existed runs fine on the defaults above — copy the new block out of `config_example.py` only if you want to change something.
 >
@@ -306,6 +321,13 @@ sudo systemctl start <service-name>
 - Check that the bot has "Read Message History" permission
 - Verify the user and channel exist and are accessible
 - Archives are DM'd as zip attachments; Discord caps attachments at 25 MB, so reduce the `limit` or narrow the `start_date` if the dump is too large
+
+#### Media Dump Issues
+- **Link times out:** the port (default `48731`) isn't reachable from your browser — open it in the firewall / port-forward it, or set `MEDIA_DUMP_BASE_URL` if you front the bot with a proxy
+- **Link points at a private address:** the public-IP lookup failed and the bot fell back to its local address; set `MEDIA_DUMP_BASE_URL` explicitly
+- **"Couldn't start the download server":** something else is using the port; change `MEDIA_DUMP_PORT`
+- **No link arrived:** the bot couldn't DM you — allow DMs from server members and run the command again
+- **Link says expired:** links last 15 minutes by design; run the command again
 
 ### Getting Help
 

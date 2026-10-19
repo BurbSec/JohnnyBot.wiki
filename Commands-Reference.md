@@ -358,6 +358,33 @@ Commands for managing and cleaning up messages in channels.
 /message_dump user:@username channel:#general start_date:"2025-01-01" limit:500
 ```
 
+### `/media_dump`
+
+**Description:** Collects every image, video and audio attachment posted in a channel over a range of dates, zips them, and DMs you a temporary download link. Unlike `/message_dump`, the archive is not attached to the DM, so it isn't limited to 25 MB.
+
+**Parameters:**
+- `channel` *(required)* - Channel to download media from
+- `start_date` *(required)* - First day to include, YYYY-MM-DD (UTC)
+- `end_date` *(required)* - Last day to include, YYYY-MM-DD (UTC); the whole day is included
+- `limit` *(optional)* - Maximum number of messages to scan (1–100,000, default: 10,000)
+
+**How the link works:**
+- The bot builds the link on the fly from its own public IP and an uncommon port (default `48731`) — there is nothing to configure unless you want to override it (see [Setup Guide](Setup-Guide#media-dump-options))
+- The link is sent **by DM** to whoever ran the command; the reply in the channel is private and never contains it. If your DMs are closed the link is discarded immediately and you're asked to open them and retry
+- The download server only runs while a link is live. It starts once the archive is ready and **shuts down, deleting the archive, 15 minutes after the most recent link was issued**
+- The link is plain HTTP and anyone holding it can download the archive until it expires, so don't share it
+
+**Limits (each is reported in the reply when it applies):**
+- Files over 100 MB are skipped; the archive stops growing at 1 GB
+- Only `limit` messages are scanned, and collection stops after about 13 minutes
+- Only one media dump can run per server at a time
+- You must be able to read the channel's message history yourself
+
+**Example:**
+```
+/media_dump channel:#photos start_date:"2025-06-01" end_date:"2025-06-30"
+```
+
 ---
 
 ## Autoreply Commands
