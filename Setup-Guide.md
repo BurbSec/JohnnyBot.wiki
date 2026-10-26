@@ -37,11 +37,16 @@ cd johnnybot
 
 ### Step 2: Install Dependencies
 
-JohnnyBot uses [uv](https://docs.astral.sh/uv/) — pip and `requirements.txt` are not supported as of v1.2.0. Install uv as the account the bot will run as:
+JohnnyBot uses [uv](https://docs.astral.sh/uv/) — pip and `requirements.txt` are not supported as of v1.2.0.
 
-```shell
-curl -LsSf https://astral.sh/uv/install.sh | sh   # or: brew install uv
-```
+- **Running it as a service** (the usual production setup): install uv system-wide, so it is on systemd's default `PATH` and isn't hidden by `ProtectHome=`:
+  ```shell
+  curl -LsSf https://astral.sh/uv/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
+  ```
+- **Running it by hand** in your own account:
+  ```shell
+  curl -LsSf https://astral.sh/uv/install.sh | sh   # or: brew install uv
+  ```
 
 Then, in the bot directory:
 
@@ -174,7 +179,7 @@ There's no moderator role to name — command access and the exemptions above ar
 | `CHILD_ROLE_NAMES` | Names of the roles assigned to children (used for voice chaperone) | `{'Kids', 'Bambinos', 'Girls'}` |
 | `UPDATE_CHECKING_ENABLED` | Default setting for bot to check for updates | `True` |
 | `UPDATE_CHECK_REPO_URL` | Repo to check for updates | `"https://github.com/BurbSec/JohnnyBot"` |
-| `AUTO_UPDATE_ENABLED` | When `True`, the bot automatically pulls updates that passed CI and don't change `config_example.py`, then restarts itself. Requires running from a git checkout | `False` |
+| `AUTO_UPDATE_ENABLED` | When `True`, the bot automatically pulls updates that passed CI and don't change `config_example.py`, syncs its dependencies with uv, then restarts itself. Needs a git checkout the service account can update — see [Auto-update Requirements](#auto-update-requirements) | `False` |
 | `BOT_TIMEZONE` | Timezone for scheduled jobs and event announcements | `'America/Chicago'` |
 
 ### Safety System Options
@@ -263,49 +268,91 @@ Always use both flags, including in a service unit: a plain `uv run` also instal
 
 ### Running as a Service (Recommended)
 
-For production use, consider running the bot as a system service that starts at boot:
+For production, run the bot from systemd as a dedicated account that does nothing else. Every name and path below is a placeholder — substitute your own.
 
-#### Using systemd (Linux):
-
-Every name and path below is a placeholder — substitute your own.
-
-1. Create a service file (`<service-name>` is whatever you want to call it):
+1. Create the account and let it update the checkout. Git replaces files rather than editing them in place, so only the **directories** and `.git` need to be group-writable — leave the files alone, so the bot can't rewrite its own `config.py`:
 ```shell
-sudo nano /etc/systemd/system/<service-name>.service
+sudo useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin <bot-user>
+sudo find <bot-dir> -path <bot-dir>/.venv -prune -o -type d -exec chgrp <bot-user> {} + -exec chmod g+rwxs {} +
+sudo chgrp -R <bot-user> <bot-dir>/.git && sudo chmod -R g+rwX <bot-dir>/.git
+git -C <bot-dir> config core.sharedRepository group
+sudo usermod -aG <bot-user> $USER   # so you can still pull by hand; log in again afterwards
 ```
 
-2. Add the following content:
+2. Put the token in a root-owned env file — unit files under `/etc/systemd/system` are world-readable, so an inline `Environment=` token is readable by every account on the machine:
+```shell
+echo 'DISCORD_BOT_TOKEN=<your-token>' | sudo tee /etc/<bot-name>.env >/dev/null
+sudo chmod 600 /etc/<bot-name>.env
+```
+
+3. Create `/etc/systemd/system/<service-name>.service`:
 ```ini
 [Unit]
 Description=JohnnyBot Discord Bot
-After=network.target
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=simple
-User=<user-to-run-as>
-WorkingDirectory=<path-to-the-bot-directory>
-EnvironmentFile=<path-to-the-bot-directory>/.env
-# uv must be on PATH for auto-update; the installer puts it in ~/.local/bin
-Environment=PATH=<home-of-user-to-run-as>/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=<home-of-user-to-run-as>/.local/bin/uv run --frozen --no-dev bot.py
+User=<bot-user>
+Group=<bot-user>
+WorkingDirectory=<bot-dir>
+EnvironmentFile=/etc/<bot-name>.env
+ExecStart=/usr/local/bin/uv run --frozen --no-dev bot.py
 Restart=always
+
+# uv's cache normally lives in ~/.cache, which ProtectHome= hides and
+# ProtectSystem=strict makes read-only; systemd creates this one writable
+CacheDirectory=<service-name>
+Environment=UV_CACHE_DIR=/var/cache/<service-name>/uv
+# The cache is mounted separately from the checkout, so hardlinks fail
+Environment=UV_LINK_MODE=copy
+# Use the system Python; never download one at service start
+Environment=UV_PYTHON_DOWNLOADS=never
+Environment=UV_PYTHON_PREFERENCE=only-system
+Environment=UV_NO_PROGRESS=1
+# ProtectHome makes ~/.config unreadable, which git warns about on every
+# pull; point it somewhere that simply doesn't exist
+Environment=XDG_CONFIG_HOME=/nonexistent
+
+# Sandboxing: the account only needs to write its own checkout
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=<bot-dir>
+UMask=0007
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-Put the token in the referenced env file rather than an `Environment=` line in the unit — unit files under `/etc/systemd/system` are world-readable by default, so an inline token is readable by every account on the machine:
+   `UMask=0007` keeps files the bot writes — including ones auto-update pulls — group-readable and group-writable, so a member of `<bot-user>`'s group can still run git in the checkout.
 
+4. Enable and start it:
 ```shell
-echo 'DISCORD_BOT_TOKEN=<your-token>' > <path-to-the-bot-directory>/.env
-chmod 600 <path-to-the-bot-directory>/.env
+sudo systemctl daemon-reload
+sudo systemctl enable --now <service-name>
+journalctl -u <service-name> -f   # watch it log in
 ```
 
-3. Enable and start the service:
-```shell
-sudo systemctl enable <service-name>
-sudo systemctl start <service-name>
-```
+**Already have a unit from before v1.2.0?** Rather than editing it, add a drop-in at `/etc/systemd/system/<service-name>.service.d/uv.conf` holding an empty `ExecStart=` line, the new `ExecStart=`, and the `CacheDirectory=`, `Environment=` and `UMask=` lines above, then `sudo systemctl daemon-reload` and restart. To roll back, delete the file and reload.
+
+#### Auto-update Requirements
+
+With `AUTO_UPDATE_ENABLED = True`, the bot runs `git pull --ff-only` and `uv sync` **as the service account**, inside the sandbox above. That needs:
+
+- **An HTTPS remote.** The repository is public, so this needs no credentials:
+  ```shell
+  git -C <bot-dir> remote set-url origin https://github.com/BurbSec/JohnnyBot.git
+  ```
+  An SSH remote needs a key the service account can read, which `ProtectHome=` hides.
+- **Write access to the checkout and `.git`** — step 1 above.
+- **`safe.directory`** if the checkout's files are owned by a different account than the service: `sudo git config --system --add safe.directory <bot-dir>`.
+- **A clean working tree.** `git pull --ff-only` refuses to run over local edits to tracked files. `git -C <bot-dir> status --short` should show nothing but untracked files.
+- **`uv` at `/usr/local/bin/uv`** (or anywhere else on systemd's default `PATH`).
+
+Check the setup without waiting a day for the next update: `sudo -u <bot-user> git -C <bot-dir> fetch --dry-run` should succeed. If anything is wrong at update time, the update stops before restarting and the moderators channel gets an **"Auto-update failed"** alert with the git or uv error, so a misconfigured host fails loudly instead of breaking.
 
 ## Troubleshooting
 
@@ -354,7 +401,7 @@ JohnnyBot creates rotating log files in the bot directory. Moderators can use th
 
 ### Runtime State Files
 
-JohnnyBot writes these alongside the code. They are gitignored and recreated as needed, but back them up if you care about the state they hold:
+JohnnyBot writes these alongside the code. They are gitignored and recreated as needed, but back them up if you care about the state they hold. (Before v1.2.2, `event_feeds.json` and `reminders.json` were tracked by git despite being ignored — see [Upgrade Notes](#upgrade-notes).)
 
 | File | Contents |
 |---|---|
@@ -362,12 +409,22 @@ JohnnyBot writes these alongside the code. They are gitignored and recreated as 
 | `event_feeds.json` | Feed subscriptions, announcement channels, and posted-event IDs |
 | `event_announce.json` | Per-guild announcement channel configuration |
 | `autoreplies.json` | Autoreply rules |
+| `auto_backups.json` | Per-guild `/auto_backup` schedules |
+| `version_state.json` | The commit the bot last started on, for version-change announcements |
 | `chaperone_mutes.json` | Members the voice chaperone has muted but not yet unmuted; loaded at startup so a restart does not strand anyone muted |
 | `johnnybot.log` | Rotating log (5 MB, 2 backups) |
 
 **The safety systems add no state files.** Join-burst, audit-log and spam-tracking windows are in memory and reset on restart, which is harmless for a seconds-wide detector. Raid lockdown state isn't stored locally at all — it lives on the guild via Discord's incident actions and expires on its own, so a restart mid-raid neither strands a lockdown nor loses one.
 
 ### Upgrade Notes
+
+**Upgrading to v1.2.2 or later from an earlier version:** `event_feeds.json` and `reminders.json` used to be tracked by git, so every feed check left a local change that blocked `git pull --ff-only`. v1.2.2 stops tracking them. Before pulling it, run this in the bot directory so git leaves your live copies alone:
+
+```shell
+git rm --cached --ignore-unmatch event_feeds.json reminders.json
+```
+
+Without it, auto-update stops with an "Auto-update failed" alert naming `event_feeds.json`, and your data is untouched. A host that never edited either file can skip it; git removes the unused copies and the bot recreates them empty.
 
 **If you're upgrading from a version older than the September 2026 fix release,** a bug in event-time handling meant any Discord Event created from a feed entry with a floating local time (no explicit `Z` or `TZID`) or an all-day date was created hours off, or on the wrong day. The fix does not repair events already created — those events' UIDs are already recorded in `event_feeds.json`, so the normal weekly check skips them, and the corrected time will never match the old one closely enough to be treated as the same event.
 
