@@ -21,7 +21,8 @@ This guide will walk you through installing, configuring, and running JohnnyBot 
 
 Before you begin, ensure you have:
 
-- **Python 3.11 or higher** — tested on 3.11, 3.12, 3.13, and 3.14 in CI
+- **Python 3.11 or higher** — tested on 3.11, 3.12, 3.13, and 3.14 in CI. uv can install one for you.
+- **[uv](https://docs.astral.sh/uv/)** for installing dependencies — see Step 2
 - **Git** for cloning the repository
 - **A Discord server** where you have administrative permissions
 
@@ -36,16 +37,21 @@ cd johnnybot
 
 ### Step 2: Install Dependencies
 
+JohnnyBot uses [uv](https://docs.astral.sh/uv/) — pip and `requirements.txt` are not supported as of v1.2.0. Install uv as the account the bot will run as:
+
 ```shell
-pip install -r requirements.txt
+curl -LsSf https://astral.sh/uv/install.sh | sh   # or: brew install uv
 ```
 
-> **Note:** Consider using a virtual environment to avoid conflicts with other Python packages:
-> ```shell
-> python -m venv johnnybot-env
-> source johnnybot-env/bin/activate  # On Windows: johnnybot-env\Scripts\activate
-> pip install -r requirements.txt
-> ```
+Then, in the bot directory:
+
+```shell
+uv sync --frozen --no-dev
+```
+
+This creates a `.venv/` in the bot directory holding exactly the versions pinned in `uv.lock` — no separate virtual environment step needed.
+
+> **Upgrading from v1.1.x?** Auto-update can't make this jump on its own — the bot posts an "Auto-update failed" alert and keeps running the old version. Install uv, then run `git pull --ff-only`, `uv sync --frozen --no-dev`, and switch your start command to the one in [Running the Bot](#running-the-bot).
 
 ## Discord Bot Token Registration
 
@@ -244,8 +250,10 @@ $env:DISCORD_BOT_TOKEN="your_bot_token_here"
 ### Step 1: Start the Bot
 
 ```shell
-python bot.py
+uv run --frozen --no-dev bot.py
 ```
+
+Always use both flags, including in a service unit: a plain `uv run` also installs the test dependencies, and without `--frozen` it may rewrite `uv.lock` in the checkout, which then blocks auto-update's `git pull --ff-only`.
 
 ### Step 2: Verify Operation
 
@@ -277,7 +285,9 @@ Type=simple
 User=<user-to-run-as>
 WorkingDirectory=<path-to-the-bot-directory>
 EnvironmentFile=<path-to-the-bot-directory>/.env
-ExecStart=<path-to-python> bot.py
+# uv must be on PATH for auto-update; the installer puts it in ~/.local/bin
+Environment=PATH=<home-of-user-to-run-as>/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=<home-of-user-to-run-as>/.local/bin/uv run --frozen --no-dev bot.py
 Restart=always
 
 [Install]

@@ -86,7 +86,9 @@ See **[Safety Systems](Safety-Systems)** for detection details, thresholds, tuni
 - **Python 3.11+** — tested on 3.11, 3.12, 3.13, and 3.14 in CI. The
   bot's dependencies technically allow 3.10, but 3.10 reaches
   end-of-life in October 2026, so 3.11 is the supported floor.
-- All modules in [`requirements.txt`](../requirements.txt)
+- **[uv](https://docs.astral.sh/uv/)** — installs the dependencies pinned in
+  `uv.lock` (and can install a suitable Python too). pip and
+  `requirements.txt` are no longer used as of v1.2.0.
 
 ## Getting Started
 
